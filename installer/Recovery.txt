@@ -1,0 +1,11 @@
+﻿TriPet · 升级与恢复
+
+1. 先从托盘退出所有 TriPet。备份 %LOCALAPPDATA%\TriPet，保留原文件。不要在两个版本中同时打开同一份数据。
+2. 安装版从开始菜单打开「TriPet 上一版目录」或在安装目录下的 versions 中查看旧版本。build 编号越大，安装越晚。便携版仍在原解压目录。
+3. v0.9.2 至本次 Beta 均使用 v7 数据库。若只需退回兼容版本，可打开此前可信目录中的 TriPet.exe。不要让 v0.9.1 或更早版本读取 v7。
+4. 设置和数据库快照位于 %LOCALAPPDATA%\TriPet\backups。在可用版本的「设置 → 系统与诊断」选择升级前的 .bak 恢复。恢复会替换备份之后的本地改动。自定义素材和系统凭据不在 SQLite 快照中。
+5. 无法启动时先保留数据副本。可将原 TriPet 数据文件夹改名，再启动兼容版本并恢复备份。自定义角色请从原副本手动导入。不要将含个人内容的数据库、备份或原始日志上传到 Issue。
+6. 如需清理凭据，打开 Windows 凭据管理器，核对并移除 TriPet/DeepSeek、TriPet/DeepSeek/… 和 TriPet/Chat/… 对应条目。环境变量和外部 CLI 登录请分别管理。卸载默认保留数据。
+
+TriPet recovery
+Exit all instances and back up %LOCALAPPDATA%\TriPet first. Use the previous trusted build under versions, or your original portable folder. Only use a compatible database version. Restore an earlier .bak via Settings → System & Diagnostics. Reimport custom artwork separately. Do not share backups or raw logs. Uninstall keeps personal data by default. Manage TriPet credentials in Windows Credential Manager.

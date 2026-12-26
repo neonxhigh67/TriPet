@@ -1,0 +1,143 @@
+{
+  "schema": "tripet.pack.v1",
+  "name": "星猫娘",
+  "clips": [
+    {
+      "id": "idle",
+      "name": "双星日常待机",
+      "category": "待机与互动",
+      "file": "idle.webp",
+      "fps": 24,
+      "frames": 72
+    },
+    {
+      "id": "touch",
+      "name": "害羞摸头回应",
+      "category": "表情与卖萌",
+      "file": "touch.webp",
+      "fps": 24,
+      "frames": 48
+    },
+    {
+      "id": "wink",
+      "name": "双星眨眼卖萌",
+      "category": "表情与卖萌",
+      "file": "wink.webp",
+      "fps": 24,
+      "frames": 48
+    },
+    {
+      "id": "drag",
+      "name": "被拎起晃脚",
+      "category": "待机与互动",
+      "file": "drag.webp",
+      "fps": 24,
+      "frames": 36
+    },
+    {
+      "id": "thinking",
+      "name": "托腮好奇思考",
+      "category": "任务",
+      "file": "thinking.webp",
+      "fps": 24,
+      "frames": 48
+    },
+    {
+      "id": "working",
+      "name": "专注敲猫猫电脑",
+      "category": "任务",
+      "file": "working.webp",
+      "fps": 24,
+      "frames": 36
+    },
+    {
+      "id": "happy",
+      "name": "闪耀舞台开唱",
+      "category": "表演与日常",
+      "file": "happy.webp",
+      "fps": 24,
+      "frames": 48
+    },
+    {
+      "id": "cheer",
+      "name": "双星应援打call",
+      "category": "表演与日常",
+      "file": "cheer.webp",
+      "fps": 24,
+      "frames": 48
+    },
+    {
+      "id": "warning",
+      "name": "低额度慌张提醒",
+      "category": "任务",
+      "file": "warning.webp",
+      "fps": 24,
+      "frames": 36
+    },
+    {
+      "id": "sleep",
+      "name": "抱猫打盹",
+      "category": "待机与互动",
+      "file": "sleep.webp",
+      "fps": 24,
+      "frames": 64
+    },
+    {
+      "id": "quota",
+      "name": "查阅 Antigravity 额度",
+      "category": "额度",
+      "file": "quota.webp",
+      "fps": 24,
+      "frames": 48
+    },
+    {
+      "id": "landing",
+      "name": "轻盈落地",
+      "category": "待机与互动",
+      "file": "landing.webp"
+    }
+  ],
+  "actions": {
+    "idle": [
+      "idle"
+    ],
+    "touch": [
+      "touch",
+      "wink"
+    ],
+    "drag": [
+      "drag"
+    ],
+    "thinking": [
+      "thinking"
+    ],
+    "working": [
+      "working"
+    ],
+    "happy": [
+      "happy",
+      "cheer"
+    ],
+    "warning": [
+      "warning"
+    ],
+    "sleep": [
+      "sleep"
+    ],
+    "quota": [
+      "quota"
+    ],
+    "balance": [
+      "quota"
+    ],
+    "random": [
+      "wink",
+      "happy",
+      "cheer",
+      "touch"
+    ],
+    "landing": [
+      "landing"
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+name: 故障反馈
+description: 使用模拟数据描述问题，请勿公开提交安全漏洞或原始日志。
+title: "[Bug] "
+body:
+  - type: input
+    id: version
+    attributes:
+      label: TriPet 版本、安装方式和 Windows 版本
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 使用模拟账号与素材说明具体操作。
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 期望结果和实际表现
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: 可选的脱敏诊断摘要
+      description: 在设置 → 系统与诊断中导出并再次手动检查，禁止粘贴原始日志、数据库或备份。
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 隐私确认
+      options:
+        - label: 已移除密钥、账号、个人路径、任务和聊天正文，且不涉及需私密报告的安全问题。
+          required: true

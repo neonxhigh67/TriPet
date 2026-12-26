@@ -1,0 +1,201 @@
+{
+  "schema": "tripet.pack.v1",
+  "version": "1.0.0",
+  "name": "Gemini",
+  "license": "CC-BY-NC-ND-4.0 (see ASSETS.md)",
+  "clips": [
+    {
+      "id": "idle",
+      "name": "双星日常待机",
+      "category": "待机与互动",
+      "file": "idle.webp",
+      "fps": 24,
+      "frames": 104
+    },
+    {
+      "id": "touch",
+      "name": "害羞摸头回应",
+      "category": "表情与卖萌",
+      "file": "touch.webp",
+      "fps": 24,
+      "frames": 60
+    },
+    {
+      "id": "wink",
+      "name": "双星眨眼卖萌",
+      "category": "表情与卖萌",
+      "file": "wink.webp",
+      "fps": 24,
+      "frames": 64
+    },
+    {
+      "id": "drag",
+      "name": "被拎起晃脚",
+      "category": "待机与互动",
+      "file": "drag.webp",
+      "fps": 24,
+      "frames": 48,
+      "enter": "drag-in.webp"
+    },
+    {
+      "id": "landing",
+      "name": "轻盈落地回弹",
+      "category": "待机与互动",
+      "file": "landing.webp",
+      "fps": 24,
+      "frames": 18
+    },
+    {
+      "id": "thinking",
+      "name": "托腮好奇思考",
+      "category": "任务",
+      "file": "thinking.webp",
+      "fps": 24,
+      "frames": 72,
+      "enter": "thinking-in.webp",
+      "leave": "thinking-out.webp"
+    },
+    {
+      "id": "working",
+      "name": "专注敲猫猫电脑",
+      "category": "任务",
+      "file": "working.webp",
+      "fps": 24,
+      "frames": 60,
+      "enter": "working-in.webp",
+      "leave": "working-out.webp"
+    },
+    {
+      "id": "happy",
+      "name": "闪耀舞台开唱",
+      "category": "表演与日常",
+      "file": "happy.webp",
+      "fps": 24,
+      "frames": 60
+    },
+    {
+      "id": "cheer",
+      "name": "双星应援打call",
+      "category": "表演与日常",
+      "file": "cheer.webp",
+      "fps": 24,
+      "frames": 72
+    },
+    {
+      "id": "warning",
+      "name": "低额度慌张提醒",
+      "category": "任务",
+      "file": "warning.webp",
+      "fps": 24,
+      "frames": 60,
+      "enter": "warning-in.webp",
+      "leave": "warning-out.webp"
+    },
+    {
+      "id": "sleep",
+      "name": "抱小黑猫充电小憩",
+      "category": "待机与互动",
+      "file": "sleep.webp",
+      "fps": 24,
+      "frames": 80,
+      "enter": "sleep-in.webp",
+      "leave": "sleep-out.webp"
+    },
+    {
+      "id": "quota",
+      "name": "查阅 Antigravity 额度",
+      "category": "额度",
+      "file": "quota.webp",
+      "fps": 24,
+      "frames": 72
+    }
+  ],
+  "actions": {
+    "idle": [
+      "idle"
+    ],
+    "touch": [
+      "touch",
+      "wink"
+    ],
+    "drag": [
+      "drag"
+    ],
+    "landing": [
+      "landing"
+    ],
+    "started": [
+      "cheer"
+    ],
+    "thinking": [
+      "thinking"
+    ],
+    "working": [
+      "working"
+    ],
+    "editing": [
+      "working"
+    ],
+    "replying": [
+      "wink",
+      "thinking"
+    ],
+    "waiting": [
+      "warning"
+    ],
+    "error": [
+      "warning"
+    ],
+    "happy": [
+      "happy",
+      "cheer"
+    ],
+    "warning": [
+      "warning"
+    ],
+    "sleep": [
+      "sleep"
+    ],
+    "quota": [
+      "quota"
+    ],
+    "balance": [
+      "quota"
+    ],
+    "music": [
+      "happy",
+      "cheer"
+    ],
+    "random": [
+      "wink",
+      "happy",
+      "cheer",
+      "touch",
+      "thinking",
+      "quota"
+    ]
+  },
+  "checksums": {
+    "cheer.webp": "291298b5671538f7f37b61b889712a2b57029cb95dba83936ad7e0e2cfac6e61",
+    "drag-in.webp": "178ea8c0b4b505fa84cbda7be582ad64649fe605c0162b7574919383ad79a5e4",
+    "drag.webp": "2e5232ad13adad82061ad95c0cb1cffe93f8bf16c7bf84b3b3f22766296a0b8a",
+    "happy.webp": "c2c5b69218c674f97513a9814af19748cbf62d0aa7e277fa3b978e916ea8a045",
+    "idle.webp": "56d5342a7d3e7335dab2ce3fb563af112d6f0e3d70888abf1ccbb2d4d9016d10",
+    "landing.webp": "c6bd0214627fc9f698c3432a2d7c48d59e8562a5098fd70b1b384b5a64edc93e",
+    "quota.webp": "6857ce92fc49373d1b9895f77b7f1d2d979107c966ad520024ae24de4782fb4a",
+    "sleep-in.webp": "5670dbb2b8c10f8afb6f1f2156914c586df56afba8a03f58a0ad6a9a88363e7f",
+    "sleep-out.webp": "d2c049e02a16f3634e26dabc995c20cf67fef81ab2f31812e60e9cb5eb1c9437",
+    "sleep.webp": "d5d7cb1db56da99cc8e9b70a4a02b89bca6091e71acb8a68d6de2aeb177cc4b3",
+    "thinking-in.webp": "d8b66252d227364b0832d487aece6a7026105173626d434bc6082bb84f898d72",
+    "thinking-out.webp": "8c46a7f6874a0e1df012fbd66c4baeb2c9ac8ec44afdb932cbafa4fd7d7a9a2f",
+    "thinking.webp": "d91dab3e91d75ed47ff62b496be60684b054f85bbf19cb79ac9f3bbbf705d0ff",
+    "touch.webp": "80905c0db34bbcbcb08e1ff721ab743abf348e2e33a5919d9ae944d392b94e82",
+    "warning-in.webp": "97663b9067c9e74a25b8468fbe9cc296a70fc91d3724676411fab595ced7af1c",
+    "warning-out.webp": "38e70982d70b2d72bc30ce8f184015320c53a6b8cb8c33277fb0971c5b6361ca",
+    "warning.webp": "a8daad2249e2c5767985b2afef26b28871b73a86013da583d2bb3d802bb41b44",
+    "wink.webp": "1fe4a08453bd4eb2e442ec282cc0b955223f2f42bd20e339b3cc1d66b7fed8b0",
+    "working-in.webp": "1048c64f05fb83fce64420548bced795bb0545b6b79bf28d889af7119dbc8fff",
+    "working-out.webp": "1c1540f194c187197fec025b909543e42f40479f2881cffb84831d865da5806b",
+    "working.webp": "1b25919b9817c4d8fa3736f5c008e73125063269bec00fedb0858987694105e9"
+  }
+}

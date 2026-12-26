@@ -1,0 +1,52 @@
+name: Windows Beta
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      PYTHONUTF8: '1'
+      UV_PYTHON: '3.12'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: false
+      - name: Check lock, lint, run tests and audit checkout
+        run: ./scripts/test.ps1
+      - name: Build onedir and verify portable release
+        run: |
+          ./scripts/build.ps1 -Versioned
+          .venv/Scripts/python scripts/bundle.py --versioned
+          if ($LASTEXITCODE) {throw 'Bundle failed'}
+          $version = & .venv/Scripts/python -c "import sys;sys.path.insert(0,'src');from tripet import __version__;print(__version__)"
+          .venv/Scripts/python scripts/smoke_setup.py "dist/TriPet-v$version-Windows-x64.zip"
+          if ($LASTEXITCODE) {throw 'Portable first launch failed'}
+          .venv/Scripts/python scripts/validate_pack.py "dist/TriPet-v$version-StarCat.zip"
+          if ($LASTEXITCODE) {throw 'StarCat pack validation failed'}
+      - name: Test upgrades in a private profile and generate checksums
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6/ISCC.exe'
+          if (!(Test-Path -LiteralPath $iscc)) { $iscc = (Get-Command ISCC.exe -ErrorAction Stop).Source }
+          .venv/Scripts/python scripts/smoke_installer.py --iscc $iscc
+          if ($LASTEXITCODE) {throw 'Installer lifecycle failed'}
+          .venv/Scripts/python scripts/release.py --iscc $iscc
+          if ($LASTEXITCODE) {throw 'Release assembly failed'}
+      - name: Retain review artifacts only on explicit dispatch
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: TriPet-Windows-review
+          path: dist/Beta-v*/*
+          if-no-files-found: error
+          retention-days: 7

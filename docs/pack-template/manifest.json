@@ -1,0 +1,55 @@
+{
+  "schema": "tripet.pack.v1",
+  "version": "1.0.0",
+  "name": "示例伙伴",
+  "author": "Your Name",
+  "license": "CC-BY-4.0",
+  "clips": [
+    {
+      "id": "idle",
+      "name": "日常待机",
+      "category": "待机与互动",
+      "file": "idle.webp",
+      "fps": 24
+    },
+    {
+      "id": "working",
+      "name": "专注工作",
+      "category": "任务",
+      "file": "working.webp",
+      "fps": 24
+    },
+    {
+      "id": "typing",
+      "name": "序列帧打字示例",
+      "category": "任务",
+      "dir": "typing_seq",
+      "frames": 24,
+      "fps": 24
+    },
+    {
+      "id": "happy",
+      "name": "任务完成",
+      "category": "表演与日常",
+      "file": "happy.webp",
+      "fps": 24
+    }
+  ],
+  "actions": {
+    "idle": ["idle"],
+    "started": ["happy"],
+    "thinking": ["working"],
+    "working": ["working", "typing"],
+    "editing": ["typing", "working"],
+    "replying": ["working"],
+    "waiting": ["idle"],
+    "error": ["idle"],
+    "warning": ["idle"],
+    "happy": ["happy"],
+    "touch": ["happy"],
+    "drag": ["idle"],
+    "sleep": ["idle"],
+    "music": ["happy"],
+    "random": ["happy"]
+  }
+}

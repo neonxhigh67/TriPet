@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.env*
+*.sqlite*
+*.log
+*.spec
+.local/
+node_modules/
+
+i2v_pipeline/
