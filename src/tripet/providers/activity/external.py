@@ -1,5 +1,6 @@
 """Observe local task activity only. No conversation text leaves the scanner."""
 
+import math
 import os
 import time
 from dataclasses import dataclass, field
@@ -143,6 +144,7 @@ class ExternalActivity:
         self._hot_agy: set[Path] = set()
         self._cold_sweep_at = 0.0
         self._sessions_missing_until = 0.0
+        self._last_observed = 0.0
         self.watch_files = frozenset()
 
     def mark_dirty(self):
@@ -247,7 +249,9 @@ class ExternalActivity:
 
     def scan(self):
         now = time.time()
-        result = Activity(observed=now)
+        observed = now if now > self._last_observed else math.nextafter(self._last_observed, math.inf)
+        self._last_observed = observed
+        result = Activity(observed=observed)
         self.latest = {k: v for k, v in self.latest.items() if now - v[0] <= LONG_QUIET_LIMIT}
         readable = set()
         sources = [
@@ -289,7 +293,8 @@ class ExternalActivity:
                             continue
                         previous = self.latest.get(key)
                         if previous and (
-                            stamp < previous[0] or (stamp == previous[0] and not previous[1])
+                            stamp < previous[0]
+                            or (stamp == previous[0] and not previous[1] and key[3])
                         ):
                             continue
                         self.latest[key] = (stamp, running)

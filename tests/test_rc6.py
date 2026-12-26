@@ -69,6 +69,8 @@ def test_nested_archive_watch_and_release(tmp_path, qtbot):
     file = dsh / "user" / "project" / "session-old.jsonl.zstd"
     file.parent.mkdir(parents=True)
     file.touch()
+    old = time.time() - 5
+    os.utime(file, (old, old))
     watcher = LogWatcher(tmp_path / "codex", [], tmp_path / "bridge", dsh)
     watcher.start()
     try:

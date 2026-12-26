@@ -45,6 +45,29 @@ def test_external_activity(tmp_path):
     assert monitor.scan().finished == {"DeepSeek"}
 
 
+def test_external_activity_same_clock_tick_scans(tmp_path, qapp, monkeypatch):
+    frozen = time.time()
+    monkeypatch.setattr(time, "time", lambda: frozen)
+    c = controller.Controller(Store(tmp_path / "db"))
+    try:
+        bridge = tmp_path / "bridge/dsh-tick.jsonl"
+        monitor = ExternalActivity([], bridge.parent, tmp_path / "sessions")
+        append(bridge, {"ts": frozen, "event": "turn/start"})
+        c.receive("external", monitor.scan())
+        assert c.sources["DeepSeek"] == {"logs"}
+        append(bridge, {"ts": frozen, "event": "turn/end"})
+        c.receive("external", monitor.scan())
+        assert not c.sources["DeepSeek"]
+        append(bridge, {"ts": frozen, "event": "turn/start"})
+        append(bridge, {"ts": frozen, "event": "turn/end"})
+        res = monitor.scan()
+        assert res.finished == {"DeepSeek"}
+        c.receive("external", res)
+        assert not c.sources["DeepSeek"]
+    finally:
+        c.diagnostics.close()
+
+
 def test_native_dsh_fallback(tmp_path, monkeypatch):
     monitor = ExternalActivity([], tmp_path / "absent", tmp_path)
     path = tmp_path / "project/one/session.v4.jsonl.zstd"
