@@ -112,6 +112,38 @@ function CloseHandle(hObject: THandle): Boolean;
   external 'CloseHandle@kernel32.dll stdcall';
 function Attr(Path: String): Cardinal;
   external 'GetFileAttributesW@kernel32.dll stdcall';
+function GetLongPathName(lpszShortPath: String; lpszLongPath: String; cchBuffer: DWORD): DWORD;
+  external 'GetLongPathNameW@kernel32.dll stdcall';
+
+function CanonPath(Path: String): String;
+var
+  Cur, Tail, Buf: String;
+  Len: DWORD;
+begin
+  Result := RemoveBackslashUnlessRoot(Trim(Path));
+  if Result = '' then Exit;
+  Cur := Result;
+  Tail := '';
+  while (Cur <> '') and (not FileExists(Cur)) and (not DirExists(Cur)) do begin
+    if Tail = '' then
+      Tail := ExtractFileName(Cur)
+    else
+      Tail := ExtractFileName(Cur) + '\' + Tail;
+    if ExtractFileDir(Cur) = Cur then Break;
+    Cur := ExtractFileDir(Cur);
+  end;
+  if (Cur <> '') and (FileExists(Cur) or DirExists(Cur)) then begin
+    SetLength(Buf, 1024);
+    Len := GetLongPathName(Cur, Buf, Length(Buf));
+    if (Len > 0) and (Len < Length(Buf)) then begin
+      Cur := RemoveBackslashUnlessRoot(Copy(Buf, 1, Len));
+      if Tail <> '' then
+        Result := Cur + '\' + Tail
+      else
+        Result := Cur;
+    end;
+  end;
+end;
 
 function Profile: String;
 begin
@@ -244,11 +276,11 @@ begin
   try
     ShellObj := CreateOleObject('WScript.Shell');
     ShortcutObj := ShellObj.CreateShortcut(LnkPath);
-    TargetPath := Trim(String(ShortcutObj.TargetPath));
+    TargetPath := CanonPath(String(ShortcutObj.TargetPath));
   except
     Exit;
   end;
-  Prefix := ExpandConstant('{app}\versions\build-');
+  Prefix := CanonPath(ExpandConstant('{app}')) + '\versions\build-';
   Suffix := '\TriPet.exe';
   if Length(TargetPath) <= Length(Prefix) + Length(Suffix) then Exit;
   if (CompareText(Copy(TargetPath, 1, Length(Prefix)), Prefix) <> 0) or
