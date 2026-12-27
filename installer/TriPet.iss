@@ -430,4 +430,14 @@ begin
       SuppressibleMsgBox('部分数据无法清除或目录包含链接。请手动核对 ' + Profile,
         mbInformation, MB_OK, IDOK);
   end;
+#ifdef Fixture
+  // The initial uninstaller can exit before the temporary copy finishes.
+  // Signal only after the real cleanup callbacks have run.
+  if CurUninstallStep = usDone then begin
+    if Purge then
+      SaveStringToFile(ExpandConstant('{#Fixture}\purge.done'), 'done', False)
+    else
+      SaveStringToFile(ExpandConstant('{#Fixture}\keep.done'), 'done', False);
+  end;
+#endif
 end;

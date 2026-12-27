@@ -46,12 +46,18 @@ def exercise(compiler, base):
     def install(*args, success=True):
         run(setup, f"/DIR={app}", f"/LOG={base / 'setup.log'}", *args, success=success)
 
-    def uninstall(*args):
+    def uninstall(*args, purge=False):
+        # A successful bootstrap exit and missing unins*.exe do not guarantee
+        # that Inno's temporary uninstaller has finished usPostUninstall.
+        done = base / ("purge.done" if purge else "keep.done")
+        assert not done.exists(), "stale uninstall marker"
         run(next(app.glob("unins*.exe")), f"/LOG={base / 'uninst.log'}", *args)
-        for _ in range(100):
-            if not list(app.glob("unins*.exe")):
-                break
+        deadline = time.monotonic() + 30
+        while not done.is_file() or list(app.glob("unins*.exe")):
+            if time.monotonic() >= deadline:
+                raise TimeoutError(f"Incomplete uninstall: {done.name}, marker={done.is_file()}")
             time.sleep(0.1)
+        assert done.read_bytes() == b"done"
         assert not list(app.glob("versions/*/TriPet.exe"))
         assert not list((base / "menu").glob("*.lnk"))
         assert not list((base / "desktop").glob("*.lnk"))
@@ -145,7 +151,7 @@ def exercise(compiler, base):
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key) as fixture:
             winreg.SetValueEx(fixture, "TriPet", 0, winreg.REG_SZ, "other")
         (base / "confirm-purge").touch()
-        uninstall()
+        uninstall(purge=True)
         if data.exists():
             print("Remaining fixture files:", [p.name for p in data.iterdir()])
             for line in (base / "uninst.log").read_text("utf8", errors="replace").splitlines():
