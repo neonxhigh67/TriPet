@@ -10,10 +10,23 @@ import winreg
 from pathlib import Path
 from uuid import uuid4
 
+import win32com.client
 from release import check_payload, compile_setup
 
 from tripet.storage import Store
 from tripet.system import startup
+
+
+def shortcut_target(path: Path) -> Path:
+    shell = win32com.client.Dispatch("WScript.Shell")
+    return Path(shell.CreateShortcut(str(path)).TargetPath)
+
+
+def write_shortcut(path: Path, target: Path) -> None:
+    shell = win32com.client.Dispatch("WScript.Shell")
+    shortcut = shell.CreateShortcut(str(path))
+    shortcut.TargetPath = str(target)
+    shortcut.Save()
 
 
 def exercise(compiler, base):
@@ -70,7 +83,9 @@ def exercise(compiler, base):
         assert foreign.read_bytes() == b"not from TriPet"
         old = app / "versions/build-2/TriPet.exe"
         assert old.is_file() and startup.read() == startup.command(old)
-        assert (base / "desktop/TriPet.lnk").exists() and (base / "menu/TriPet.lnk").exists()
+        desk_lnk = base / "desktop/TriPet.lnk"
+        assert desk_lnk.exists() and (base / "menu/TriPet.lnk").exists()
+        assert shortcut_target(desk_lnk).resolve() == old.resolve()
         assert (data / "pending-upgrade.json").is_file()
         assert not (data / "tripet.sqlite3").exists()
         print("PASS fresh install, custom directory, shortcuts, isolated startup", flush=True)
@@ -102,10 +117,11 @@ def exercise(compiler, base):
         new = app / "versions/build-3/TriPet.exe"
         assert new.is_file() and old.is_file()
         assert startup.read() == startup.command(new)
+        assert shortcut_target(desk_lnk).resolve() == new.resolve()
         assert Store(data).get("probe") == "retained"
         assert any((data / "backups").glob("before-*.bak"))
         assert len(list((base / "menu").glob("*.lnk"))) == 3
-        print("PASS upgrade, validated snapshot, old build, startup migration", flush=True)
+        print("PASS upgrade, validated snapshot, old build, startup and shortcut migration", flush=True)
         extra = old.parent / "_internal/user.txt"
         extra.write_bytes(b"custom file")
         changed = old.parent / "Recovery.txt"
@@ -131,15 +147,21 @@ def exercise(compiler, base):
         assert third.is_file() and new.is_file() and not old.exists()
         assert not (data / "first-launch.lock").exists()
         assert startup.read() == startup.command(third)
-        print("PASS stale lock unblocked, superseded build-2 pruned, stale first-launch lock cleared", flush=True)
+        assert shortcut_target(desk_lnk).resolve() == third.resolve() and shortcut_target(desk_lnk).is_file()
+        print("PASS stale lock unblocked, superseded build-2 pruned, shortcut refreshed, stale first-launch lock cleared", flush=True)
         assert foreign.read_bytes() == b"not from TriPet"
         assert extra.read_bytes() == b"custom file"
         assert changed.read_bytes() == b"user-modified"
         print("PASS skipped foreign build, preserved mixed and modified files", flush=True)
+        # Unrelated desktop shortcut must not be overwritten when desktopicon is unchecked.
+        unrelated_target = Path(os.environ["SYSTEMROOT"]) / "System32" / "notepad.exe"
+        write_shortcut(desk_lnk, unrelated_target)
         install()
         assert not new.parent.exists() and third.is_file()
         assert (app / "versions/build-5/TriPet.exe").is_file()
-        print("PASS fully managed build reclaimed, previous build retained", flush=True)
+        assert shortcut_target(desk_lnk).resolve() == unrelated_target.resolve()
+        desk_lnk.unlink()
+        print("PASS fully managed build reclaimed, previous build retained, unrelated shortcut preserved", flush=True)
         # Simulate rolling autostart back to the retained build.
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key) as fixture:
             winreg.SetValueEx(fixture, "TriPet", 0, winreg.REG_SZ, startup.command(third).lower())
@@ -161,6 +183,21 @@ def exercise(compiler, base):
         assert startup.read() == "other", "unrelated startup changed"
         assert foreign.read_bytes() == b"not from TriPet" and extra.read_bytes() == b"custom file"
         print("PASS reinstall, confirmed fixture purge, preserve unrelated startup", flush=True)
+        # Clean install without foreign files must also reclaim empty versions/ directory on uninstall.
+        clean_app = base / "clean app"
+        run(setup, f"/DIR={clean_app}", f"/LOG={base / 'clean-setup.log'}")
+        assert (clean_app / "versions/build-1/TriPet.exe").is_file()
+        assert not desk_lnk.exists(), "desktop shortcut created without task or existing managed shortcut"
+        (base / "keep.done").unlink(missing_ok=True)
+        (base / "confirm-purge").unlink(missing_ok=True)
+        run(next(clean_app.glob("unins*.exe")), f"/LOG={base / 'clean-uninst.log'}")
+        deadline = time.monotonic() + 30
+        while not (base / "keep.done").is_file() or list(clean_app.glob("unins*.exe")):
+            if time.monotonic() >= deadline:
+                raise TimeoutError("Incomplete clean uninstall")
+            time.sleep(0.1)
+        assert not (clean_app / "versions").exists(), "empty versions directory remained after clean uninstall"
+        print("PASS clean install/uninstall reclaims empty versions directory and respects omitted desktop shortcut", flush=True)
     finally:
         try:
             winreg.DeleteKey(winreg.HKEY_CURRENT_USER, key)

@@ -94,7 +94,7 @@ Type: files; Name: "{app}\tripet-install.ini"
 Name: "{#MenuDir}\TriPet"; Filename: "{code:NewDir}\TriPet.exe"; WorkingDir: "{code:NewDir}"
 Name: "{#MenuDir}\TriPet 恢复指南"; Filename: "{code:NewDir}\Recovery.txt"
 Name: "{#MenuDir}\TriPet 上一版目录"; Filename: "{code:OldDir}"; Check: HasPrevious
-Name: "{#DeskDir}\TriPet"; Filename: "{code:NewDir}\TriPet.exe"; WorkingDir: "{code:NewDir}"; Tasks: desktopicon
+Name: "{#DeskDir}\TriPet"; Filename: "{code:NewDir}\TriPet.exe"; WorkingDir: "{code:NewDir}"; Check: ShouldCreateDesktopIcon
 
 [Run]
 Filename: "{code:NewDir}\TriPet.exe"; Description: "启动 TriPet"; Flags: nowait postinstall skipifsilent
@@ -102,7 +102,7 @@ Filename: "{code:NewDir}\TriPet.exe"; Description: "启动 TriPet"; Flags: nowai
 [Code]
 var
   Previous, Target: Integer;
-  Purge, WasEnabled: Boolean;
+  Purge, WasEnabled, WasDesktopIcon: Boolean;
 
 function OpenProcess(dwDesiredAccess: DWORD; bInheritHandle: Boolean; dwProcessId: DWORD): THandle;
   external 'OpenProcess@kernel32.dll stdcall';
@@ -230,6 +230,38 @@ begin
   for I := 1 to Length(Mid) do
     if (Mid[I] < '0') or (Mid[I] > '9') then Exit;
   Result := True;
+end;
+
+function OwnDesktopShortcut: Boolean;
+var
+  LnkPath, TargetPath, Prefix, Suffix, Mid: String;
+  ShellObj, ShortcutObj: Variant;
+  I: Integer;
+begin
+  Result := False;
+  LnkPath := ExpandConstant('{#DeskDir}\TriPet.lnk');
+  if (not FileExists(LnkPath)) or ((Attr(LnkPath) and $400) <> 0) then Exit;
+  try
+    ShellObj := CreateOleObject('WScript.Shell');
+    ShortcutObj := ShellObj.CreateShortcut(LnkPath);
+    TargetPath := Trim(String(ShortcutObj.TargetPath));
+  except
+    Exit;
+  end;
+  Prefix := ExpandConstant('{app}\versions\build-');
+  Suffix := '\TriPet.exe';
+  if Length(TargetPath) <= Length(Prefix) + Length(Suffix) then Exit;
+  if (CompareText(Copy(TargetPath, 1, Length(Prefix)), Prefix) <> 0) or
+     (CompareText(Copy(TargetPath, Length(TargetPath) - Length(Suffix) + 1, Length(Suffix)), Suffix) <> 0) then Exit;
+  Mid := Copy(TargetPath, Length(Prefix) + 1, Length(TargetPath) - Length(Prefix) - Length(Suffix));
+  for I := 1 to Length(Mid) do
+    if (Mid[I] < '0') or (Mid[I] > '9') then Exit;
+  Result := True;
+end;
+
+function ShouldCreateDesktopIcon: Boolean;
+begin
+  Result := WizardIsTaskSelected('desktopicon') or WasDesktopIcon;
 end;
 
 function PlainTree(Dir: String): Boolean;
@@ -373,6 +405,7 @@ begin
   Target := Previous + 1;
   while DirExists(NewDir('')) do Target := Target + 1;
   WasEnabled := HasPrevious and OwnRun(OldDir(''));
+  WasDesktopIcon := HasPrevious and OwnDesktopShortcut;
   Result := '启动检查或备份失败。请退出旧版、检查磁盘空间和数据完整性。旧版与已有备份均保留。';
   Probe := ExpandConstant('{tmp}\payload');
   try
@@ -429,6 +462,12 @@ begin
     if not Safe then
       SuppressibleMsgBox('部分数据无法清除或目录包含链接。请手动核对 ' + Profile,
         mbInformation, MB_OK, IDOK);
+  end;
+  if CurUninstallStep = usPostUninstall then begin
+    if DirExists(ExpandConstant('{app}\versions')) and ((Attr(ExpandConstant('{app}\versions')) and $400) = 0) then
+      RemoveDir(ExpandConstant('{app}\versions'));
+    if DirExists(ExpandConstant('{app}')) and ((Attr(ExpandConstant('{app}')) and $400) = 0) then
+      RemoveDir(ExpandConstant('{app}'));
   end;
 #ifdef Fixture
   // The initial uninstaller can exit before the temporary copy finishes.
