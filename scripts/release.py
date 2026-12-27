@@ -5,6 +5,7 @@ import hashlib
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -55,8 +56,17 @@ def compile_setup(compiler, out, fixture_id=None):
              "/DMutexId=" + (fixture_id or "Desktop")]
     if fixture_id:
         flags.extend([f"/DFixture={out}", f"/DFixtureId={fixture_id}"])
-    subprocess.run([str(compiler), "/Q", *flags, str(ROOT / "installer/TriPet.iss")],
-                   check=True, timeout=300)
+    # Save only packaged files, never take ownership of files found on the destination.
+    with tempfile.TemporaryDirectory(prefix="tripet-list-") as folder:
+        manifest = Path(folder) / "tripet-files.sha256"
+        files = sorted(path for path in PAYLOAD.rglob("*") if path.is_file())
+        manifest.write_text(
+            "".join(f"{digest(path)}  {path.relative_to(PAYLOAD)}\n" for path in files),
+            encoding="utf-8-sig",
+        )
+        flags.extend([f"/DFileList={manifest}", f"/DListHash={digest(manifest)}"])
+        subprocess.run([str(compiler), "/Q", *flags, str(ROOT / "installer/TriPet.iss")],
+                       check=True, timeout=300)
     return out / "TriPet-Setup.exe"
 
 

@@ -151,6 +151,17 @@ def test_settings_session_thread_isolation_and_durability(tmp_path):
     assert Store(tmp_path).get("k") == 2
 
 
+def test_only_explicit_complete_one_hour_runs_use_the_one_hour_report():
+    from scripts.report import report_kind
+
+    assert report_kind({"target_duration": 3600}, 3599.99) == "preflight"
+    assert report_kind({"target_duration": 3600}, 3600) == "1h-test"
+    assert report_kind({"target_duration": 3600}, 3610) == "1h-test"
+    assert report_kind({"target_duration": 180}, 190) == "preflight"
+    assert report_kind({"target_duration": 7200}, 3610) == "preflight"
+    assert report_kind({"target_duration": 7200}, 7200) == "test"
+
+
 def test_reject_incomplete_replay():
     from scripts.report import validate_workload
 
@@ -172,6 +183,19 @@ def test_reject_incomplete_replay():
     }
     end = {"paint_gaps": {k: {"bad_work": 0, "bad_scale": 0} for k in "abc"}}
     validate_workload(header, [header, beat, end])
+    bundled = header | {"bundled_packs": True}
+    packs = {name: [name, "bundled", "2.0.0", 24, 0] for name in ("GPT", "Gemini", "DeepSeek")}
+    verified = beat | {"clip_counts": [24] * 3, "packs": packs}
+    validate_workload(bundled, [bundled, verified, end])
+    for field, bad in enumerate(["DeepSeek", "local", "1.0.0", 12, 1]):
+        wrong = list(packs["GPT"])
+        wrong[field] = bad
+        with pytest.raises(ValueError):
+            validate_workload(bundled, [bundled, verified | {"packs": packs | {"GPT": wrong}}, end])
+    with pytest.raises(ValueError):
+        validate_workload(header, [bundled, verified, end])
+    with pytest.raises(ValueError):
+        validate_workload(bundled, [bundled, beat, end])
     for overrides in (
         {"working_s": 19},
         {"replay_working": False},

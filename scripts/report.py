@@ -68,8 +68,15 @@ def validate_workload(header, diagnostics):
     enabled = header.get("working_150", False)
     if enabled != diagnostics[0].get("working_150", False):
         raise ValueError("Working replay flag mismatch")
+    bundled = header.get("bundled_packs", False)
+    if bundled != diagnostics[0].get("bundled_packs", False) or (bundled and not enabled):
+        raise ValueError("Bundled playback mode mismatch")
     if not enabled:
         return
+    expected_clips = [24, 24, 24] if bundled else [25, 48, 106]
+    expected_packs = {role: [role, "bundled", "2.0.0", 24, 0] for role in ("GPT", "Gemini", "DeepSeek")}
+    if bundled and any(row.get("starcat_failed") for row in diagnostics):
+        raise ValueError("Bundled animation playback failed")
     beats = [row for row in diagnostics if row.get("heartbeat") and "working_s" in row]
     if not beats or beats[-1]["working_s"] < header["target_duration"]:
         raise ValueError("Incomplete working replay duration")
@@ -81,7 +88,8 @@ def validate_workload(header, diagnostics):
             and "Codex" in row["active"]
             and row.get("targets_match")
             and row.get("dprs") == [1.5, 1.5, 1.5]
-            and sorted(row.get("clip_counts", [])) == [25, 48, 106]
+            and sorted(row.get("clip_counts", [])) == expected_clips
+            and (not bundled or row.get("packs") == expected_packs)
             and row.get("animation")
             and not row.get("pause_reason")
             and multipet_beat_ok(row, "triple")
@@ -244,14 +252,26 @@ def metrics(m, d):
     }
 
 
+def report_kind(header, duration):
+    # Only an explicitly requested one-hour run can use the shorter acceptance window.
+    if header.get("target_duration") == 3600 and duration >= 3600:
+        return "1h-test"
+    return "test" if duration >= 7200 else "preflight"
+
+
 def render(m, d, digest):
     info = metrics(m, d)
     samples, steady, beats = (info[k] for k in ("samples", "steady", "beats"))
     duration = d[-1]["elapsed"]
-    short = duration < 7200
+    kind = report_kind(d[0], duration)
+    short = kind == "preflight"
     mp_mode = d[0].get("multipet", "single")
     mp_label = {"single": "", "dual": " · 双宠联机", "triple": " · 三宠联机"}.get(mp_mode, "")
-    scope = "短时预检" if short else "稳定性复测"
+    scope, summary = {
+        "preflight": ("短时预检", "本次为短时预检，仅供短时比较。"),
+        "1h-test": ("一小时稳定性复测", "本轮验收时长为一小时，已达到 3,600 秒运行目标。"),
+        "test": ("稳定性复测", "已达到两小时运行时长。"),
+    }[kind]
     elapsed = lambda x: f"{x['elapsed']:.1f} 秒"
 
     def check(value, limit):
@@ -266,7 +286,7 @@ def render(m, d, digest):
         f"# TriPet v{d[0]['version']}{'-' + m[0]['tag'] if m[0].get('tag') else ''} · Windows x64 便携版{mp_label}{scope}",
         "",
         f"运行编号 `{m[0]['run_id']}`，后台运行 {duration:.1f} 秒，退出码 0。",
-        "本次不足两小时，仅供短时比较。" if short else "已达到两小时运行时长。",
+        summary,
         "",
         *(
             ["已关闭测试实例的全屏让位，逐次心跳与暂停事件核验通过。", ""]
@@ -279,6 +299,10 @@ def render(m, d, digest):
                 "逐帧核对三宠 Qt 缩放 150% 和主宠工作模式，心跳核对显示尺寸、动作包和重绘增长。"),
                 "",
             ] if m[0].get("working_150") else []
+        ),
+        *(
+            ["三宠均使用内置包 v2.0.0（GPT、Gemini、DeepSeek 各 24 动作）。逐次核验播放器角色、来源、版本、动作数和失败记录。", ""]
+            if m[0].get("bundled_packs") else []
         ),
         "## 验收指标",
         "",
@@ -377,7 +401,7 @@ def render(m, d, digest):
     lines.extend(
         ["", "## 资源变化", "", "| 时段 | 常驻样本 | CPU | 平均工作集 |", "| --- | ---: | ---: | ---: |"]
     )
-    interval = 1800 if not short else max(15, round(duration / 3))
+    interval = {"test": 1800, "1h-test": 900}.get(kind, max(15, round(duration / 3)))
     for a in range(0, int(duration) + 1, interval):
         part = [r for r in steady if a <= r["elapsed"] < min(a + interval, duration)]
         if part:
@@ -522,7 +546,7 @@ def main():
     digest = verify_archive(archive, m[0]["binary"])
     text = render(m, d, digest)
     (folder / "report.md").write_text(text, encoding="utf8")
-    kind = "test" if d[-1]["elapsed"] >= 7200 else "preflight"
+    kind = report_kind(d[0], d[-1]["elapsed"])
     if d[0].get("rotation"):
         kind = "rotation-" + kind
     elif d[0].get("multipet", "single") != "single":

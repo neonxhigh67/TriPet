@@ -96,7 +96,9 @@ def main():
         action="store_true",
         help="Request Windows to stay awake (display may still sleep) during this run",
     )
-    parser.add_argument(
+    packs = parser.add_mutually_exclusive_group()
+    packs.add_argument("--bundled-packs", action="store_true", help="Require all three packaged animations")
+    packs.add_argument(
         "--starcat-pack",
         type=Path,
         default=None,
@@ -122,8 +124,11 @@ def main():
         rotation = [key.strip() for key in args.idle_rotation.split(",")]
         if len(set(rotation)) < 2 or len(rotation) != len(set(rotation)) or not all(rotation):
             parser.error("Specify two or more distinct, non-empty rotation keys")
-    if args.working_150 and (args.multipet != "triple" or rotation or not args.starcat_pack):
-        parser.error("--working-150 needs triple pets, a local starcat pack and no idle rotation")
+    if args.bundled_packs and not args.working_150:
+        parser.error("--bundled-packs requires --working-150 for verified three-pet playback")
+    if args.working_150 and (args.multipet != "triple" or rotation
+                             or not (args.starcat_pack or args.bundled_packs)):
+        parser.error("--working-150 needs triple pets, --bundled-packs or --starcat-pack and no idle rotation")
     duration = 15 if args.check else args.soak
     if duration < 10:
         parser.error("Duration must be at least 10 seconds")
@@ -157,6 +162,8 @@ def main():
         env["QT_QPA_PLATFORM"] = "windows:fontengine=gdi"
     env["TRIPET_MULTIPET_MODE"] = args.multipet
     env["TRIPET_CHECK_NO_FULLSCREEN"] = "1" if args.no_fullscreen_yield else "0"
+    env["TRIPET_CHECK_BUNDLED"] = "1" if args.bundled_packs else "0"
+    env.pop("TRIPET_STARCAT_PACK", None)
     starcat_mode = "bundled"
     if args.starcat_pack is not None:
         pack_dir = args.starcat_pack.expanduser().resolve()
@@ -189,6 +196,7 @@ def main():
             mode=mode,
             target_duration=duration,
             working_150=args.working_150,
+            bundled_packs=args.bundled_packs,
             pid=proc.pid,
             cores=psutil.cpu_count(),
             binary=digest,

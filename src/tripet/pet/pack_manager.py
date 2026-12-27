@@ -27,6 +27,7 @@ from .local_packs import (
     STARCAT,
     WHALE,
     Pack,
+    declared_role,
     dragon_pack,
     find_pack,
     installed,
@@ -950,15 +951,12 @@ def detect_local_directory(path: Path) -> DetectedPack:
             pack = tripet_pack(manifest, expected_name=manifest.parent.name, origin="local")
         except (ValueError, KeyError, TypeError, OSError):
             continue
-        folder_low = manifest.parent.name.lower()
-        if pack.name in (DRAGON, "白龙娘") or folder_low in ("dragon", "dragon_pack"):
-            detected_role = DRAGON
-        elif pack.name in (WHALE, "鲸鱼女仆") or folder_low in ("whale", "whale_pack"):
-            detected_role = WHALE
-        elif pack.name in (STARCAT, "星猫娘") or folder_low in ("starcat", "starcat_pack"):
-            detected_role = STARCAT
-        else:
-            detected_role = None
+        # A named role takes precedence over a misleading folder name.
+        detected_role = declared_role(pack.name)
+        if detected_role is None:
+            detected_role = {
+                "dragon": DRAGON, "whale": WHALE, "starcat": STARCAT,
+            }.get(manifest.parent.name.casefold().removesuffix("_pack"))
         return DetectedPack(
             kind="tripet",
             role=detected_role,

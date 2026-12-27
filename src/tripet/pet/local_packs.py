@@ -359,6 +359,15 @@ def tripet_pack(path, expected_name=STARCAT, origin="local", *, revision=None):
     )
 
 
+def declared_role(name):
+    """Recognize canonical and legacy character names without reserving generic pack names."""
+    key = name.strip().casefold()
+    for role, legacy in LEGACY_REVERSE.items():
+        if key in (role.casefold(), legacy.casefold()):
+            return role
+    return None
+
+
 def _find_tripet_pack(name, base, extra_subs):
     bundled = BUNDLED_PACKS.get(name)
     candidates = [base / "manifest.json", *(base / sub / "manifest.json" for sub in extra_subs)]
@@ -370,7 +379,9 @@ def _find_tripet_pack(name, base, extra_subs):
                     if bundled is not None and path.parent.resolve() == bundled.resolve()
                     else "local"
                 )
-                return tripet_pack(path, name, origin=origin)
+                pack = tripet_pack(path, name, origin=origin)
+                if declared_role(pack.name) in (None, name):
+                    return pack
             except (ValueError, KeyError, TypeError, OSError):
                 continue
     return None
@@ -398,7 +409,10 @@ def find_pack(name, base):
     if name == WHALE:
         for root in (base / "_internal/assets/characters/shenshen/frameseq", base / "frameseq", base):
             if (root / "idle").is_dir():
-                return whale_pack(root)
+                try:
+                    return whale_pack(root)
+                except (ValueError, KeyError, TypeError, OSError):
+                    continue
         found = _find_tripet_pack(WHALE, base, ("whale", "packs/whale", "whale_pack"))
         if found is not None:
             return found

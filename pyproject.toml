@@ -1,6 +1,6 @@
 [project]
 name = "tripet"
-version = "0.10.0b1"
+version = "0.10.0b2"
 description = "Windows desktop companions for Codex, Antigravity and DeepSeek"
 requires-python = ">=3.12,<3.13"
 dependencies = [

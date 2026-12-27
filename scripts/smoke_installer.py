@@ -57,8 +57,12 @@ def exercise(compiler, base):
         assert not list((base / "desktop").glob("*.lnk"))
 
     try:
+        foreign = app / "versions/build-1/unrelated.txt"
+        foreign.parent.mkdir(parents=True)
+        foreign.write_bytes(b"not from TriPet")
         install("/TASKS=desktopicon,startup")
-        old = app / "versions/build-1/TriPet.exe"
+        assert foreign.read_bytes() == b"not from TriPet"
+        old = app / "versions/build-2/TriPet.exe"
         assert old.is_file() and startup.read() == startup.command(old)
         assert (base / "desktop/TriPet.lnk").exists() and (base / "menu/TriPet.lnk").exists()
         assert (data / "pending-upgrade.json").is_file()
@@ -79,7 +83,7 @@ def exercise(compiler, base):
         lock.touch()
         install(success=False)
         lock.unlink()
-        assert old.exists() and not (app / "versions/build-2").exists()
+        assert old.exists() and not (app / "versions/build-3").exists()
         print("PASS busy profile blocked", flush=True)
         store.path.rename(data / "held")
         store.path.write_bytes(b"not a database")
@@ -89,13 +93,17 @@ def exercise(compiler, base):
         (data / "held").replace(store.path)
         print("PASS failed database check retains previous build", flush=True)
         install()
-        new = app / "versions/build-2/TriPet.exe"
+        new = app / "versions/build-3/TriPet.exe"
         assert new.is_file() and old.is_file()
         assert startup.read() == startup.command(new)
         assert Store(data).get("probe") == "retained"
         assert any((data / "backups").glob("before-*.bak"))
         assert len(list((base / "menu").glob("*.lnk"))) == 3
         print("PASS upgrade, validated snapshot, old build, startup migration", flush=True)
+        extra = old.parent / "_internal/user.txt"
+        extra.write_bytes(b"custom file")
+        changed = old.parent / "Recovery.txt"
+        changed.write_bytes(b"user-modified")
         # Simulate a real hard crash leaving a genuine Qt QLockFile with an exited PID.
         crash = subprocess.run(
             [
@@ -113,14 +121,22 @@ def exercise(compiler, base):
         assert crash.returncode == 1 and lock.is_file()
         (data / "first-launch.lock").touch()
         install()
-        third = app / "versions/build-3/TriPet.exe"
+        third = app / "versions/build-4/TriPet.exe"
         assert third.is_file() and new.is_file() and not old.exists()
         assert not (data / "first-launch.lock").exists()
         assert startup.read() == startup.command(third)
-        print("PASS stale lock unblocked, superseded build-1 pruned, stale first-launch lock cleared", flush=True)
-        # Even if user rolled back autostart to previous build-2, uninstall cleans up managed build autostart.
+        print("PASS stale lock unblocked, superseded build-2 pruned, stale first-launch lock cleared", flush=True)
+        assert foreign.read_bytes() == b"not from TriPet"
+        assert extra.read_bytes() == b"custom file"
+        assert changed.read_bytes() == b"user-modified"
+        print("PASS skipped foreign build, preserved mixed and modified files", flush=True)
+        install()
+        assert not new.parent.exists() and third.is_file()
+        assert (app / "versions/build-5/TriPet.exe").is_file()
+        print("PASS fully managed build reclaimed, previous build retained", flush=True)
+        # Simulate rolling autostart back to the retained build.
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key) as fixture:
-            winreg.SetValueEx(fixture, "TriPet", 0, winreg.REG_SZ, startup.command(new).lower())
+            winreg.SetValueEx(fixture, "TriPet", 0, winreg.REG_SZ, startup.command(third).lower())
         uninstall()
         assert Store(data).get("probe") == "retained" and not startup.read()
         print("PASS uninstall with data retained and rolled-back autostart cleaned", flush=True)
@@ -137,6 +153,7 @@ def exercise(compiler, base):
                     print(line.replace(str(base), "<fixture>")[:160])
         assert not data.exists(), "fixture profile remained"
         assert startup.read() == "other", "unrelated startup changed"
+        assert foreign.read_bytes() == b"not from TriPet" and extra.read_bytes() == b"custom file"
         print("PASS reinstall, confirmed fixture purge, preserve unrelated startup", flush=True)
     finally:
         try:

@@ -398,7 +398,7 @@ wheels = [
 
 [[package]]
 name = "tripet"
-version = "0.10.0b1"
+version = "0.10.0b2"
 source = { virtual = "." }
 dependencies = [
     { name = "httpx" },

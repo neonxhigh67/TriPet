@@ -274,6 +274,7 @@ def soak(win, duration, run_id, *, power=None):
         multipet_mode = "single"
     probe = RotationProbe(win, keys, write) if keys else None
     working = os.environ.get("TRIPET_CHECK_WORKING_150") == "1"
+    bundled = os.environ.get("TRIPET_CHECK_BUNDLED") == "1"
     work_start = None
     center_probe = os.environ.get("TRIPET_CHECK_CENTER") == "1"
     center = None
@@ -336,6 +337,7 @@ def soak(win, duration, run_id, *, power=None):
             "fullscreen_yield": win.behavior.flags["fullscreen"],
             "target_duration": duration,
             "working_150": working,
+            "bundled_packs": bundled,
             "codecs": check_codecs(),
             "run_id": run_id,
             "pid": os.getpid(),
@@ -532,6 +534,14 @@ def soak(win, duration, run_id, *, power=None):
                 "paint_counts": [s.paint_count for s in sprites],
                 "live_sources": [k for k, values in c.sources.items() if values - {"replay"}],
             }
+            if bundled:
+                # Inspect the players actually on screen, not the preference or manifest alone.
+                active_work["packs"] = {
+                    role: [s.player.pack.name, s.player.pack.origin, s.player.pack.version,
+                           len(s.player.pack.clips), len(s.player.bad)]
+                    for role, s in zip([win.name, *win.multipet.companions], sprites, strict=True)
+                    if s.player
+                }
         center_metrics = exercise_center(awake_s) if center_probe else {}
         if probe and probe.started is not None:
             # Model an awake, idle desktop instead of automatically dozing after five minutes.

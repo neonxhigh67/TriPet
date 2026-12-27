@@ -81,7 +81,10 @@ Name: "startup"; Description: "登录 Windows 时启动 TriPet"; Flags: unchecke
 Source: "{#Payload}\*"; DestDir: "{tmp}\payload"; Flags: recursesubdirs dontcopy
 Source: "{#Payload}\*"; DestDir: "{code:NewDir}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
+Source: "{#FileList}"; DestDir: "{code:NewDir}"; Flags: ignoreversion
+
 [INI]
+Filename: "{app}\tripet-install.ini"; Section: "Owned"; Key: "build-{code:NewBuild}"; String: "{#ListHash}"; Flags: uninsdeleteentry uninsdeletesectionifempty
 Filename: "{app}\tripet-install.ini"; Section: "Install"; Key: "Build"; String: "{code:NewBuild}"; Flags: uninsdeleteentry uninsdeletesectionifempty
 
 [UninstallDelete]
@@ -252,24 +255,98 @@ begin
   Result := True;
 end;
 
+// Enumerate the actual tree. Never construct a deletion path from manifest text.
+// Preserve unknown/changed files and only remove directories that become empty.
+procedure RemoveOwnedFiles(Dir, Prefix: String; Entries: TStringList);
+var
+  F: TFindRec;
+  Full, Rel, Expected: String;
+  Index: Integer;
+begin
+  if (Attr(Dir) and $400) <> 0 then Exit;
+  if FindFirst(AddBackslash(Dir) + '*', F) then
+    try
+      repeat
+        if (F.Name <> '.') and (F.Name <> '..') and ((F.Attributes and $400) = 0) then begin
+          Full := AddBackslash(Dir) + F.Name;
+          Rel := Prefix + F.Name;
+          if (F.Attributes and $10) <> 0 then begin
+            if Entries.IndexOf('D ' + Rel) >= 0 then begin
+              RemoveOwnedFiles(Full, Rel + '\', Entries);
+              RemoveDir(Full);
+            end;
+          end else begin
+            Index := Entries.IndexOf('F ' + Rel);
+            if Index >= 0 then begin
+              Expected := Entries[Index + 1];
+              if CompareText(GetSHA256OfFile(Full), Expected) = 0 then
+                DeleteFile(Full);
+            end;
+          end;
+        end;
+      until not FindNext(F);
+    finally
+      FindClose(F);
+    end;
+end;
+
+procedure PruneBuild(Num: Integer);
+var
+  Dir, ListFile, Ini, Key, Expected, Rel: String;
+  Rows: TArrayOfString;
+  I: Integer;
+  Entries: TStringList;
+begin
+  Dir := VersionDir(Num);
+  ListFile := Dir + '\tripet-files.sha256';
+  Ini := ExpandConstant('{app}\tripet-install.ini');
+  Key := 'build-' + IntToStr(Num);
+  Expected := GetIniString('Owned', Key, '', Ini);
+  if (Length(Expected) <> 64) or OwnRun(Dir) or not FileExists(ListFile) then Exit;
+  if not PlainTree(Dir) then Exit;
+  if CompareText(GetSHA256OfFile(ListFile), Expected) <> 0 then Exit;
+  if not LoadStringsFromFile(ListFile, Rows) then Exit;
+  Entries := TStringList.Create;
+  try
+    for I := 0 to GetArrayLength(Rows) - 1 do begin
+      if (Length(Rows[I]) < 67) or (Copy(Rows[I], 65, 2) <> '  ') then Exit;
+      Rel := Copy(Rows[I], 67, Length(Rows[I]));
+      Entries.Add('F ' + Rel);
+      Entries.Add(Copy(Rows[I], 1, 64));
+      Rel := ExtractFileDir(Rel);
+      while Rel <> '' do begin
+        if Entries.IndexOf('D ' + Rel) >= 0 then Break;
+        Entries.Add('D ' + Rel);
+        Rel := ExtractFileDir(Rel);
+      end;
+    end;
+    if Entries.IndexOf('F TriPet.exe') < 0 then Exit;
+    RemoveOwnedFiles(Dir, '', Entries);
+    DeleteFile(ListFile);
+    RemoveDir(Dir);
+    DeleteIniEntry('Owned', Key, Ini);
+  finally
+    Entries.Free;
+  end;
+end;
+
 procedure PruneOldBuilds;
 var
   F: TFindRec;
   Num: Integer;
-  Dir: String;
 begin
   if Previous <= 1 then Exit;
+  if (Attr(ExpandConstant('{app}\versions')) and $400) <> 0 then Exit;
   if FindFirst(ExpandConstant('{app}\versions\build-*'), F) then
     try
       repeat
-        if ((F.Attributes and $10) <> 0) and ((F.Attributes and $400) = 0) then begin
-          Num := StrToIntDef(Copy(F.Name, 7, Length(F.Name)), 0);
-          if (Num > 0) and (Num < Previous) then begin
-            Dir := VersionDir(Num);
-            if not OwnRun(Dir) and PlainTree(Dir) then begin
-              Log('Pruning superseded build: ' + F.Name);
-              DelTree(Dir, True, True, True);
-            end;
+        Num := StrToIntDef(Copy(F.Name, 7, Length(F.Name)), 0);
+        if (Num > 0) and (Num < Previous) and (F.Name = 'build-' + IntToStr(Num)) and
+           ((F.Attributes and $410) = $10) then begin
+          try
+            PruneBuild(Num);
+          except
+            Log('Preserving inaccessible build: ' + F.Name);
           end;
         end;
       until not FindNext(F);
@@ -289,6 +366,9 @@ begin
   Result := '请选择个人数据目录以外的独立安装目录。';
   if (Pos(Lowercase(AddBackslash(Profile)), Lowercase(AddBackslash(Dir))) = 1) or
     (Pos(Lowercase(AddBackslash(Dir)), Lowercase(AddBackslash(Profile))) = 1) then Exit;
+  Result := '安装目录包含链接，请另选独立目录。';
+  if DirExists(Dir) and ((Attr(Dir) and $400) <> 0) then Exit;
+  if DirExists(Dir + '\versions') and ((Attr(Dir + '\versions') and $400) <> 0) then Exit;
   Previous := GetCurrent;
   Target := Previous + 1;
   while DirExists(NewDir('')) do Target := Target + 1;

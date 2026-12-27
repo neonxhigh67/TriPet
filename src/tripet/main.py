@@ -161,7 +161,11 @@ def _session(app, store, diagnostics, testing, soak_seconds, run_id):
         diagnostics.log_event("storage", "recovered corrupt database")
     if testing:
         starcat_pack = os.environ.get("TRIPET_STARCAT_PACK")
-        if starcat_pack and Path(starcat_pack).is_dir():
+        if os.environ.get("TRIPET_CHECK_BUNDLED") == "1":
+            from tripet.pet.local_packs import BUNDLED_PACKS
+
+            store.set_many({f"pack/{role}": ":bundled:" for role in BUNDLED_PACKS})
+        elif starcat_pack and Path(starcat_pack).is_dir():
             from tripet.pet.local_packs import STARCAT
 
             store.set("pack/" + STARCAT, starcat_pack)

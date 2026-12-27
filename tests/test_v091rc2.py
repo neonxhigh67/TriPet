@@ -19,12 +19,18 @@ def resumed(qapp, tmp_path, monkeypatch):
     t = SimpleNamespace(now=500, jobs=[])
     monkeypatch.setattr(controller, "time", SimpleNamespace(monotonic=lambda: t.now, time=time.time))
     monkeypatch.setattr(c.pool, "start", lambda worker: t.jobs.append(worker.key))
-    monkeypatch.setattr(c.watcher, "start", lambda: None)
-    monkeypatch.setattr(c.watcher, "stop", lambda: None)
+    # The controller has already connected its resume timer to watcher.start.
+    # Keep real timer teardown, but never enumerate the user's log directories.
+    monkeypatch.setattr(c.watcher, "_candidate_paths", set)
     c.timer.start(60000)
-    yield c, t
-    c.timer.stop()
-    c.diagnostics.close()
+    try:
+        yield c, t
+    finally:
+        c.pause(True)
+        assert not c.timer.isActive() and not c._restart_watch.isActive()
+        assert not c.watcher.active
+        c.diagnostics.close()
+        c.deleteLater()
 
 
 def test_fullscreen_debounce_covers_watcher_and_queue(resumed):

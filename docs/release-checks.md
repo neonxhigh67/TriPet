@@ -1,4 +1,4 @@
-# TriPet v0.10.0 Beta 1 · 安装前核验
+# TriPet v0.10.0 Beta 2 · 安装前核验
 
 这是本地测试构建，**没有 Windows 代码签名**。遇到未知发布者或 [Microsoft Defender SmartScreen](https://learn.microsoft.com/windows/security/operating-system-security/virus-and-threat-protection/microsoft-defender-smartscreen/) 警告时，先停止运行并核对来源。不要关闭安全防护。拿不到可信的摘要或两者不一致时不要运行。
 

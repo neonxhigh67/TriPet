@@ -89,6 +89,28 @@ def _zip_dir(folder: Path, out_zip: Path):
     return out_zip
 
 
+@pytest.mark.parametrize("role", [DRAGON, STARCAT, WHALE])
+def test_manual_role_binding_and_generic_packs(role, tmp_path):
+    for other, path in ((DRAGON, BUNDLED_DRAGON), (STARCAT, BUNDLED_STARCAT), (WHALE, BUNDLED_WHALE)):
+        if role != other:
+            with pytest.raises(ValueError):
+                find_pack(role, path)
+    generic = _make_tripet_dir(tmp_path / "custom")
+    assert find_pack(role, generic).name == "绒球"
+
+
+@pytest.mark.parametrize("name", ["深海", "鲸鱼女仆", " DEEPSEEK "])
+def test_role_detection_honours_manifest_before_folder(tmp_path, name):
+    path = _make_tripet_dir(tmp_path / "dragon_pack", name=name)
+    if name == "深海":
+        assert find_pack(DRAGON, path).name == name
+    else:
+        assert detect_local_directory(path).role == WHALE
+        with pytest.raises(ValueError):
+            find_pack(DRAGON, path)
+        assert find_pack(WHALE, path).name == name
+
+
 def test_bundled_starcat_manifest_and_sha256_integrity(tmp_path, qapp):
     for role, root in (
         (DRAGON, BUNDLED_DRAGON),

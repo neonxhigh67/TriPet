@@ -1,6 +1,6 @@
 # TriPet · 三位桌面伙伴
 
-[English](README_EN.md) · [安装与校验](docs/release-checks.md) · [更新记录](CHANGELOG.md) · [常见问题](docs/faq.md) · [Beta 1 验收记录](docs/v0.10.0-beta.md)
+[English](README_EN.md) · [安装与校验](docs/release-checks.md) · [更新记录](CHANGELOG.md) · [常见问题](docs/faq.md) · [Beta 2 验收记录](docs/v0.10.0-beta.md)
 
 在 Windows 桌面查看 Codex、Antigravity 和 DeepSeek 的额度、任务和用量。选择白龙娘、星猫娘或鲸鱼女仆，也可以同时显示三只。未连接平台时仍可使用本地互动。
 
@@ -8,7 +8,7 @@
 
 ## 快速使用
 
-当前开发版为 **v0.10.0 Beta 1**，上个稳定版为 **v0.9.5**（见 [更新记录](CHANGELOG.md)）。Beta 是未签名测试包，安装前请[核对 SHA-256](docs/release-checks.md)。
+当前开发版为 **v0.10.0 Beta 2**，上个稳定版为 **v0.9.5**（见 [更新记录](CHANGELOG.md)）。Beta 是未签名测试包，安装前请[核对 SHA-256](docs/release-checks.md)。
 
 1. 已有桌宠时，先在「设置 → 系统与诊断」创建备份，再从托盘退出。
 2. 运行 TriPet-Setup.exe，选择目录与快捷方式。也可完整解压 TriPet-Windows-x64.zip 并运行 TriPet\TriPet.exe。
