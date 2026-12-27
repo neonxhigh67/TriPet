@@ -34,8 +34,6 @@ if not (build / "TriPet.exe").is_file():
 # Fail closed on stale documentation or new artwork. The build is a clean onedir.
 notices = build / "third_party"
 assets = build / "_internal/tripet/assets"
-pack = assets / "starcat_pack"
-manifest = json.loads((pack / "manifest.json").read_text("utf8"))
 allowed = {
     "cat.png",
     "cat-working.png",
@@ -47,15 +45,18 @@ allowed = {
     "sample.png",
     "sample.webp",
     "static.webp",
-    "starcat_pack/manifest.json",
 }
-for clip in manifest["clips"]:
-    for key in ("file", "enter", "leave"):
-        if key in clip:
-            filename = clip[key]
-            if Path(filename).name != filename or not filename.endswith(".webp"):
-                raise ValueError("Unexpected asset name")
-            allowed.add("starcat_pack/" + filename)
+for pack_name in ("dragon_pack", "starcat_pack", "whale_pack"):
+    pack_dir = assets / pack_name
+    manifest = json.loads((pack_dir / "manifest.json").read_text("utf8"))
+    allowed.add(f"{pack_name}/manifest.json")
+    for clip in manifest["clips"]:
+        for key in ("file", "enter", "leave"):
+            if key in clip:
+                filename = clip[key]
+                if Path(filename).name != filename or not filename.endswith(".webp"):
+                    raise ValueError("Unexpected asset name")
+                allowed.add(f"{pack_name}/{filename}")
 if {p.relative_to(assets).as_posix() for p in assets.rglob("*") if p.is_file()} != allowed:
     raise ValueError("Asset set differs from reviewed manifest")
 for lib in (
@@ -101,8 +102,16 @@ notices.mkdir(exist_ok=True)
 for name in ("GPL-3.0-only.txt", "LGPL-3.0-only.txt"):
     (notices / "Qt").mkdir(exist_ok=True)
     shutil.copyfile(root / "third_party" / "Qt" / name, notices / "Qt" / name)
+(notices / "CrossPet").mkdir(exist_ok=True)
+shutil.copyfile(root / "third_party" / "CrossPet" / "LICENSE.md", notices / "CrossPet" / "LICENSE.md")
 shutil.copyfile(Path(sys.base_prefix) / "LICENSE.txt", notices / "Python.txt")
-licenses = {"python": {"version": sys.version.split()[0], "files": ["Python.txt"]}}
+licenses = {
+    "python": {"version": sys.version.split()[0], "files": ["Python.txt"]},
+    "crosspet-artwork": {
+        "version": "43eaeffa (CC BY-NC-SA 4.0)",
+        "files": ["CrossPet/LICENSE.md"],
+    },
+}
 # Traverse installed runtime dependencies with markers. Include only the PyInstaller
 # bootloader license, not the build environment or unrelated dev dependencies.
 pending = [

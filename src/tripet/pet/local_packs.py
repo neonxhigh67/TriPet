@@ -14,7 +14,14 @@ WHALE = "DeepSeek"
 LEGACY_NAMES = {"白龙娘": DRAGON, "星猫娘": STARCAT, "鲸鱼女仆": WHALE}
 LEGACY_REVERSE = {v: k for k, v in LEGACY_NAMES.items()}
 FOLDER = "dsh-pet-standalone-webm-chat"
+BUNDLED_DRAGON = Path(__file__).resolve().parents[1] / "assets" / "dragon_pack"
 BUNDLED_STARCAT = Path(__file__).resolve().parents[1] / "assets" / "starcat_pack"
+BUNDLED_WHALE = Path(__file__).resolve().parents[1] / "assets" / "whale_pack"
+BUNDLED_PACKS = {
+    DRAGON: BUNDLED_DRAGON,
+    STARCAT: BUNDLED_STARCAT,
+    WHALE: BUNDLED_WHALE,
+}
 
 
 @dataclass(frozen=True)
@@ -352,6 +359,23 @@ def tripet_pack(path, expected_name=STARCAT, origin="local", *, revision=None):
     )
 
 
+def _find_tripet_pack(name, base, extra_subs):
+    bundled = BUNDLED_PACKS.get(name)
+    candidates = [base / "manifest.json", *(base / sub / "manifest.json" for sub in extra_subs)]
+    for path in candidates:
+        if path.is_file():
+            try:
+                origin = (
+                    "bundled"
+                    if bundled is not None and path.parent.resolve() == bundled.resolve()
+                    else "local"
+                )
+                return tripet_pack(path, name, origin=origin)
+            except (ValueError, KeyError, TypeError, OSError):
+                continue
+    return None
+
+
 def find_pack(name, base):
     if name == DRAGON:
         choices = [base / "素材清单.json", base / "outputs/白龙桌宠素材/素材清单.json"]
@@ -368,23 +392,20 @@ def find_pack(name, base):
                     return dragon_pack(path)
                 except (ValueError, KeyError, TypeError, OSError):
                     continue
+        found = _find_tripet_pack(DRAGON, base, ("dragon", "packs/dragon", "dragon_pack"))
+        if found is not None:
+            return found
     if name == WHALE:
         for root in (base / "_internal/assets/characters/shenshen/frameseq", base / "frameseq", base):
             if (root / "idle").is_dir():
                 return whale_pack(root)
+        found = _find_tripet_pack(WHALE, base, ("whale", "packs/whale", "whale_pack"))
+        if found is not None:
+            return found
     if name == STARCAT:
-        for path in (
-            base / "manifest.json",
-            base / "starcat" / "manifest.json",
-            base / "packs" / "starcat" / "manifest.json",
-            base / "starcat_pack" / "manifest.json",
-        ):
-            if path.is_file():
-                try:
-                    origin = "bundled" if path.parent.resolve() == BUNDLED_STARCAT.resolve() else "local"
-                    return tripet_pack(path, STARCAT, origin=origin)
-                except (ValueError, KeyError, TypeError, OSError):
-                    continue
+        found = _find_tripet_pack(STARCAT, base, ("starcat", "packs/starcat", "starcat_pack"))
+        if found is not None:
+            return found
     raise ValueError("未找到匹配的角色素材，请检查目录。")
 
 
@@ -392,34 +413,28 @@ def installed(store):
     if store.get("local_packs", True) is False:
         return {}
     docs = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DocumentsLocation)
-    defaults = {
+    external_defaults = {
         DRAGON: Path(os.environ["LOCALAPPDATA"]) / "Programs/BailongEnhanced",
         WHALE: Path(docs or Path.home() / "Documents") / FOLDER,
+        STARCAT: store.folder / "packs" / "starcat",
     }
     result = {}
-    for name, base in defaults.items():
-        try:
-            saved = store.get("pack/" + name) or store.get("pack/" + LEGACY_REVERSE[name])
-            if saved == ":builtin:":
-                continue
-            result[name] = find_pack(name, Path(saved or str(base)))
-        except (OSError, ValueError, KeyError, TypeError):
-            pass
-    # StarCat priority: explicit user path > %LOCALAPPDATA%/TriPet/packs/starcat > bundled animated pack
-    starcat_candidates = []
-    custom = store.get("pack/" + STARCAT) or store.get("pack/" + LEGACY_REVERSE[STARCAT])
-    if custom == ":builtin:":
-        return result
-    if custom == ":bundled:":
-        starcat_candidates.append(BUNDLED_STARCAT)
-    elif isinstance(custom, str) and custom:
-        starcat_candidates.append(Path(custom))
-    starcat_candidates.append(store.folder / "packs" / "starcat")
-    starcat_candidates.append(BUNDLED_STARCAT)
-    for base in starcat_candidates:
-        try:
-            result[STARCAT] = find_pack(STARCAT, base)
-            break
-        except (OSError, ValueError, KeyError, TypeError):
+    for name in (DRAGON, WHALE, STARCAT):
+        custom = store.get("pack/" + name) or store.get("pack/" + LEGACY_REVERSE[name])
+        if custom == ":builtin:":
             continue
+        candidates = []
+        if custom == ":bundled:":
+            candidates.append(BUNDLED_PACKS[name])
+        else:
+            if isinstance(custom, str) and custom:
+                candidates.append(Path(custom))
+            candidates.append(external_defaults[name])
+            candidates.append(BUNDLED_PACKS[name])
+        for base in candidates:
+            try:
+                result[name] = find_pack(name, base)
+                break
+            except (OSError, ValueError, KeyError, TypeError):
+                continue
     return result

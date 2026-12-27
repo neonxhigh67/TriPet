@@ -157,7 +157,7 @@ def test_state_machine_music_priority():
     assert s.action() == "music"
     # Bundled StarCat pack has music actions
     pack = tripet_pack(BUNDLED_STARCAT / "manifest.json", STARCAT, origin="bundled")
-    assert set(pack.choices("music")) == {"happy", "cheer"}
+    assert set(pack.choices("music")) == {"hum"}
 
 
 def test_bubble_mark_read_and_music_ui(qtbot, tmp_path):

@@ -2,17 +2,20 @@
 
 本文件适用于 TriPet v0.10.0 Beta 及后续公开仓库与官方发行包（`TriPet-Setup.exe`、`TriPet-Windows-x64.zip`、`TriPet-StarCat.zip`）。
 
-TriPet 的程序源代码采用 [MIT 许可](LICENSE)；以下角色立绘、动画包与界面截图实行**代码与素材分离许可**，不纳入代码的 MIT 许可范围。
+TriPet 的程序源代码采用 [MIT 许可](LICENSE)；内置的三位角色立绘与透明 WebP 动作包采用**代码与素材分离许可**，遵循上游 **[CC BY-NC-SA 4.0（署名-非商业性使用-相同方式共享 4.0 国际）](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans)**，不纳入代码的 MIT 许可范围。
 
 ## 一、随仓库与发行包分发的资源
 
-| 资源 | 路径 | 来源与权属 | 分发许可 |
+| 资源 | 路径 | 来源、原作者与改动说明 | 分发许可 |
 | --- | --- | --- | --- |
-| 白龙、鲸鱼默认立绘 | `src/tripet/assets/dragon.png`、`whale.png` | 本项目原创提示词生成，维护者持有项目分发权 | **CC BY-NC-ND 4.0**（允许随 TriPet 非商业原样分发与个人使用，禁止商业利用与未经授权的二次演绎） |
-| Gemini 星猫立绘与内置 12 动作 WebP 包 | `src/tripet/assets/cat*.png`、`src/tripet/assets/starcat_pack/*` | 维护者确认拥有原画及衍生透明 WebP 动画的再分发授权 | **CC BY-NC-ND 4.0**（授权随 TriPet 源码仓库、安装包、便携包及独立星猫包分发） |
-| 界面演示截图 | `docs/*.png` | 本项目使用虚拟演示数据渲染，不含真实账号、密钥或本机日志 | **CC BY-NC-ND 4.0**（随仓库文档分发） |
+| **GPT（白龙娘）**立绘与内置 24 动作包 | `src/tripet/assets/dragon.png`、`src/tripet/assets/dragon_pack/*` | 原画改编自 [CrossPet](https://github.com/lokicorvus/crosspet/tree/43eaeffad8463bcdb19f186603ac87cd35975e2a/characters/gpt)（作者 `lokicorvus` and CrossPet contributors；「御姐白龙」设定：B 站 **ZipZipPipe**）。TriPet 离线适配其网页姿态与 `MOTION` 缓动为 `tripet.pack.v1` 透明 WebP 动作包与过渡帧。 | **CC BY-NC-SA 4.0**（须署名、非商业使用、衍生素材以相同方式共享；完整上游许可见 [third_party/CrossPet/LICENSE.md](third_party/CrossPet/LICENSE.md)） |
+| **Gemini（星猫娘）**立绘与内置 24 动作包 | `src/tripet/assets/cat*.png`、`src/tripet/assets/starcat_pack/*` | 原画改编自 [CrossPet](https://github.com/lokicorvus/crosspet/tree/43eaeffad8463bcdb19f186603ac87cd35975e2a/characters/gemini)（作者 `lokicorvus` and CrossPet contributors；社区 Gemini 娘设定）。TriPet 离线适配其网页姿态与 `MOTION` 缓动为 `tripet.pack.v1` 透明 WebP 动作包与过渡帧。 | **CC BY-NC-SA 4.0**（须署名、非商业使用、衍生素材以相同方式共享） |
+| **DeepSeek（鲸鱼女仆）**立绘与内置 24 动作包 | `src/tripet/assets/whale.png`、`src/tripet/assets/whale_pack/*` | 原画改编自 [CrossPet](https://github.com/lokicorvus/crosspet/tree/43eaeffad8463bcdb19f186603ac87cd35975e2a/characters/deepseek)（作者 `lokicorvus` and CrossPet contributors；原型「溟月」：**上善无形**，2025-06，CC BY-NC-SA 4.0；深蓝女仆鲸鱼娘设定：B 站 **ZipZipPipe**）。TriPet 离线适配其网页姿态与 `MOTION` 缓动为 `tripet.pack.v1` 透明 WebP 动作包与过渡帧。 | **CC BY-NC-SA 4.0**（须署名、非商业使用、衍生素材以相同方式共享） |
+| 界面演示截图 | `docs/*.png` | 本项目使用虚拟演示数据渲染，不含真实账号、密钥或本机日志 | **CC BY-NC-SA 4.0**（随仓库文档分发） |
 | 服务平台矢量图标 | `src/tripet/ui/icons.py`（代码绘制） | 项目原创抽象图形（括号、三角轨迹、水波），不含三家官方 PNG 标识 | **MIT**（随源码许可） |
 | 启动自检格式测试小样 | `src/tripet/assets/sample.*`、`static.webp` | 本项目程序生成的极小像素测试样本 | **MIT**（随源码许可） |
+
+可复现离线构建脚本见 [scripts/build_crosspet_packs.py](scripts/build_crosspet_packs.py)（锁定上游提交 `43eaeffad8463bcdb19f186603ac87cd35975e2a`）。如原作者对使用或署名方式有任何异议，请提 Issue，我们将第一时间修改或移除。
 
 ## 二、不随仓库或发行包分发的外部资源
 
@@ -24,4 +27,4 @@ TriPet 的程序源代码采用 [MIT 许可](LICENSE)；以下角色立绘、动
 
 ## English Summary
 
-TriPet's source code is licensed under MIT (`LICENSE`). Built-in character illustrations (`dragon.png`, `whale.png`, `cat*.png`), the bundled StarCat WebP animation pack (`src/tripet/assets/starcat_pack/*`), and documentation screenshots (`docs/*.png`) are distributed separately under **CC BY-NC-ND 4.0** (Attribution-NonCommercial-NoDerivatives 4.0 International) with maintainer-confirmed redistribution rights for TriPet releases. Code-drawn neutral service icons and tiny programmatic format test samples follow the MIT code license. Optional third-party HD packs remain strictly local read-only and are never bundled or redistributed.
+TriPet's source code is licensed under MIT (`LICENSE`). All three built-in character illustrations and bundled 24-action animated WebP packs (`dragon.png`, `dragon_pack/*`, `cat*.png`, `starcat_pack/*`, `whale.png`, `whale_pack/*`) are adapted from [CrossPet](https://github.com/lokicorvus/crosspet/tree/43eaeffad8463bcdb19f186603ac87cd35975e2a/characters) (by `lokicorvus` and CrossPet contributors, with community character designs credited to **ZipZipPipe** and **上善无形** as documented in [third_party/CrossPet/LICENSE.md](third_party/CrossPet/LICENSE.md)). TriPet converts CrossPet's transparent pose assets and `MOTION` timings offline into `tripet.pack.v1` animated WebP loops and transition bridges. These derived character assets and documentation screenshots are licensed separately under **CC BY-NC-SA 4.0** (Attribution-NonCommercial-ShareAlike 4.0 International). Code-drawn neutral service icons and tiny programmatic format test samples follow the MIT code license. Optional third-party local HD packs remain strictly read-only on the user's machine and are never bundled or redistributed.

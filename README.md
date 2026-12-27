@@ -20,6 +20,6 @@
 
 ![启动与更新窗口](docs/beta-update.png)
 
-两种版本共用 %LOCALAPPDATA%\TriPet。卸载默认保留个人数据，清除前请将备份复制到其他目录。内置角色素材采用 CC BY-NC-ND 4.0 单独许可（见 [ASSETS.md](ASSETS.md)），外部高清动作需自行在本机配置。TriPet 是独立第三方工具，与各 AI 平台无隶属关系。
+两种版本共用 %LOCALAPPDATA%\TriPet。卸载默认保留个人数据，清除前请将备份复制到其他目录。三位内置角色（各含 24 动作透明 WebP 动画包）基于 CrossPet 适配并采用 CC BY-NC-SA 4.0 单独许可（见 [ASSETS.md](ASSETS.md)），其他外部高清动作仍支持在本机只读挂载。TriPet 是独立第三方工具，与各 AI 平台无隶属关系。
 
 [功能手册](docs/guide-v0.9.5.md) · [动作包制作](docs/packs.md) · [隐私说明](PRIVACY.md) · [安全反馈](SECURITY.md) · [构建与贡献](CONTRIBUTING.md) · [素材许可](ASSETS.md) · [第三方许可](NOTICE.md) · [功能对照](docs/roadmap.md)

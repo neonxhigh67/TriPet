@@ -147,7 +147,7 @@ uv run --locked python scripts/validate_pack.py my-pet --pack MyPet.zip
 
 ## 三、三位默认角色与外部动作包
 
-- **Gemini（星猫娘）**：内置 12 动作透明 WebP 动作包（`src/tripet/assets/starcat_pack`，带 `version` 与 21 项 SHA-256 校验清单），无外部依赖即可运行；也可通过 `scripts/video_to_pack.py` 在 `%LOCALAPPDATA%\TriPet\packs\starcat` 中生成高清序列帧包。
+- **GPT（白龙娘）/ Gemini（星猫娘）/ DeepSeek（鲸鱼女仆）**：三位均内置基于 CrossPet 适配的 24 动作透明 WebP 动作包（`src/tripet/assets/dragon_pack`、`starcat_pack`、`whale_pack`，带 `version` 与 27 项 SHA-256 校验清单，按 CC BY-NC-SA 4.0 许可），无外部依赖即可开箱运行；同时仍优先支持本机外部白龙、鲸鱼或 `%LOCALAPPDATA%\TriPet\packs\starcat` 高清目录覆盖。
 - **GPT（白龙娘）与 DeepSeek（鲸鱼女仆）**：内置默认立绘，同时保留本机外部高清目录只读适配（不随程序分发第三方素材）。用户可在「设置 → 动画管理」随时通过「识别本地目录」绑定本机目录，或一键「恢复内置立绘」。
 
 ## 四、桌面偏好与播放说明

@@ -9,7 +9,7 @@ from PySide6.QtWidgets import QDialog, QFileDialog, QMessageBox, QVBoxLayout
 
 from tripet.core.controller import Worker
 from tripet.pet.character import import_pet
-from tripet.pet.local_packs import DRAGON, STARCAT, find_pack
+from tripet.pet.local_packs import DRAGON, find_pack
 from tripet.pet.pack_manager import (
     cache_stats,
     clear_all_caches,
@@ -251,20 +251,12 @@ def build_motion_section(settings, body):
                 button("选目录", choose_role_dir, "pill"),
             )
         )
-        if rec.name == STARCAT:
-            c.addLayout(
-                row(
-                    button("恢复内置包", lambda n=rec.name: settings.set_path(n, ":bundled:"), "quiet"),
-                    button("仅用立绘", lambda n=rec.name: settings.set_path(n, ":builtin:"), "quiet"),
-                )
+        c.addLayout(
+            row(
+                button("恢复内置包", lambda n=rec.name: settings.set_path(n, ":bundled:"), "quiet"),
+                button("仅用立绘", lambda n=rec.name: settings.set_path(n, ":builtin:"), "quiet"),
             )
-        else:
-            c.addLayout(
-                row(
-                    button("自动查找本地", lambda n=rec.name: settings.set_path(n, ""), "quiet"),
-                    button("恢复内置立绘", lambda n=rec.name: settings.set_path(n, ":builtin:"), "quiet"),
-                )
-            )
+        )
 
     if imported:
         body.addWidget(label(f"已导入角色与动作包（{len(imported)}）", 13, bold=True))

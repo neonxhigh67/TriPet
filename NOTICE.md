@@ -5,7 +5,7 @@ TriPet 是独立的第三方桌面工具，与 OpenAI、Google、DeepSeek 无隶
 
 ## 代码与素材
 
-本项目程序源代码采用 MIT 许可，见 [LICENSE](LICENSE)。内置角色立绘、星猫娘透明 WebP 动作包与文档截图采用单独的 **CC BY-NC-ND 4.0** 素材许可，不纳入代码的 MIT 许可范围，已由维护者完成公开分发权复核，详见 [ASSETS.md](ASSETS.md)。自定义导入的图片与角色包由导入者自行管理。第三方依赖保持各自的许可。
+本项目程序源代码采用 MIT 许可，见 [LICENSE](LICENSE)。内置的三位角色立绘（GPT 白龙娘、Gemini 星猫娘、DeepSeek 鲸鱼女仆）、三套内置 24 动作透明 WebP 动作包与文档截图基于 [CrossPet](https://github.com/lokicorvus/crosspet/tree/43eaeffad8463bcdb19f186603ac87cd35975e2a/characters) 适配，采用单独的 **CC BY-NC-SA 4.0**（署名-非商业性使用-相同方式共享）素材许可，不纳入代码的 MIT 许可范围，完整署名与改动说明见 [ASSETS.md](ASSETS.md) 及 [third_party/CrossPet/LICENSE.md](third_party/CrossPet/LICENSE.md)。自定义导入的图片与角色包由导入者自行管理。第三方依赖保持各自的许可。
 
 ## 可选本地动画
 

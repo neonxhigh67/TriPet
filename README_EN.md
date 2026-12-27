@@ -20,4 +20,4 @@ Use 设置 → 系统与诊断 → 启动与更新 to configure sign-in startup 
 
 Both editions use %LOCALAPPDATA%\TriPet. Uninstallation retains data by default. Move backups elsewhere before choosing permanent deletion. Manage credentials separately in Windows Credential Manager.
 
-TriPet is independent of the AI providers. Built-in character artwork is licensed separately under CC BY-NC-ND 4.0 ([ASSETS.md](ASSETS.md)). [FAQ](docs/faq.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Licenses](NOTICE.md)
+TriPet is independent of the AI providers. Built-in character artwork and bundled 24-action packs for all three companions are adapted from CrossPet and licensed separately under CC BY-NC-SA 4.0 ([ASSETS.md](ASSETS.md)). [FAQ](docs/faq.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Licenses](NOTICE.md)

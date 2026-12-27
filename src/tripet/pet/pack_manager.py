@@ -899,42 +899,46 @@ def detect_local_directory(path: Path) -> DetectedPack:
     if not base.is_dir() or _is_link(base):
         raise ValueError("请选择有效的本地文件夹")
 
-    # 1. Dragon (Bailong)
+    # 1. Dragon (external Bailong manifest only; tripet.pack.v1 handled in step 3)
     try:
         pack = find_pack(DRAGON, base)
-        return DetectedPack(
-            kind="dragon",
-            role=DRAGON,
-            root=pack.root or base,
-            manifest=(pack.root / "素材清单.json") if pack.root else None,
-            name=DRAGON,
-            clip_count=len(pack.clips),
-            disk_bytes=pack_disk_bytes(pack),
-        )
+        if pack.schema != "tripet.pack.v1":
+            return DetectedPack(
+                kind="dragon",
+                role=DRAGON,
+                root=pack.root or base,
+                manifest=(pack.root / "素材清单.json") if pack.root else None,
+                name=DRAGON,
+                clip_count=len(pack.clips),
+                disk_bytes=pack_disk_bytes(pack),
+            )
     except (ValueError, KeyError, TypeError, OSError):
         pass
 
-    # 2. Whale (DeepSeek frameseq)
+    # 2. Whale (external DeepSeek frameseq only; tripet.pack.v1 handled in step 3)
     try:
         pack = find_pack(WHALE, base)
-        return DetectedPack(
-            kind="whale",
-            role=WHALE,
-            root=pack.root or base,
-            manifest=None,
-            name=WHALE,
-            clip_count=len(pack.clips),
-            disk_bytes=pack_disk_bytes(pack),
-        )
+        if pack.schema != "tripet.pack.v1":
+            return DetectedPack(
+                kind="whale",
+                role=WHALE,
+                root=pack.root or base,
+                manifest=None,
+                name=WHALE,
+                clip_count=len(pack.clips),
+                disk_bytes=pack_disk_bytes(pack),
+            )
     except (ValueError, KeyError, TypeError, OSError):
         pass
 
-    # 3. TriPet v1 pack (StarCat or generic custom pack)
+    # 3. TriPet v1 pack (built-in role packs or generic custom pack)
     manifest_candidates = [
         base / "manifest.json",
+        base / "dragon_pack" / "manifest.json",
         base / "starcat" / "manifest.json",
         base / "packs" / "starcat" / "manifest.json",
         base / "starcat_pack" / "manifest.json",
+        base / "whale_pack" / "manifest.json",
     ]
     for sub in sorted(base.glob("*/manifest.json")):
         if sub not in manifest_candidates:
@@ -946,13 +950,18 @@ def detect_local_directory(path: Path) -> DetectedPack:
             pack = tripet_pack(manifest, expected_name=manifest.parent.name, origin="local")
         except (ValueError, KeyError, TypeError, OSError):
             continue
-        is_starcat = (
-            pack.name in (STARCAT, "星猫娘")
-            or manifest.parent.name.lower() in ("starcat", "starcat_pack")
-        )
+        folder_low = manifest.parent.name.lower()
+        if pack.name in (DRAGON, "白龙娘") or folder_low in ("dragon", "dragon_pack"):
+            detected_role = DRAGON
+        elif pack.name in (WHALE, "鲸鱼女仆") or folder_low in ("whale", "whale_pack"):
+            detected_role = WHALE
+        elif pack.name in (STARCAT, "星猫娘") or folder_low in ("starcat", "starcat_pack"):
+            detected_role = STARCAT
+        else:
+            detected_role = None
         return DetectedPack(
             kind="tripet",
-            role=STARCAT if is_starcat else None,
+            role=detected_role,
             root=manifest.parent.resolve(),
             manifest=manifest.resolve(),
             name=pack.name,

@@ -17,7 +17,16 @@ from PySide6.QtCore import QMimeData, Qt, QUrl
 from tripet.core.controller import Controller
 from tripet.pet.arrangement import Arrangement
 from tripet.pet.character import ASSETS, BUILTINS, characters, import_pet
-from tripet.pet.local_packs import BUNDLED_STARCAT, DRAGON, STARCAT, WHALE, find_pack, tripet_pack
+from tripet.pet.local_packs import (
+    BUNDLED_DRAGON,
+    BUNDLED_STARCAT,
+    BUNDLED_WHALE,
+    DRAGON,
+    STARCAT,
+    WHALE,
+    find_pack,
+    tripet_pack,
+)
 from tripet.pet.pack_manager import (
     INSTALL_META,
     STAGING_PREFIX,
@@ -81,18 +90,24 @@ def _zip_dir(folder: Path, out_zip: Path):
 
 
 def test_bundled_starcat_manifest_and_sha256_integrity(tmp_path, qapp):
-    report = validate_pack_dir(BUNDLED_STARCAT, verify_frames=True, verify_checksums=True)
-    assert report.ok, report.errors
-    assert report.version == "1.0.0"
-    assert report.clip_count == 12
-    assert report.file_count == 21
+    for role, root in (
+        (DRAGON, BUNDLED_DRAGON),
+        (STARCAT, BUNDLED_STARCAT),
+        (WHALE, BUNDLED_WHALE),
+    ):
+        report = validate_pack_dir(root, verify_frames=True, verify_checksums=True)
+        assert report.ok, (role, report.errors)
+        assert report.version == "2.0.0"
+        assert report.clip_count == 24
+        assert report.file_count == 27
 
-    pack = find_pack(STARCAT, BUNDLED_STARCAT)
-    assert pack.version == "1.0.0"
-    assert len(pack.checksums) == 21
-    integrity = verify_pack_integrity(pack)
-    assert integrity.ok
-    assert integrity.checksum_verified == 21
+        pack = find_pack(role, root)
+        assert pack.version == "2.0.0"
+        assert pack.origin == "bundled"
+        assert len(pack.checksums) == 27
+        integrity = verify_pack_integrity(pack)
+        assert integrity.ok
+        assert integrity.checksum_verified == 27
 
     # Tampering with a single file must fail SHA-256 verification
     copy_dir = tmp_path / "tampered"
@@ -180,9 +195,13 @@ def test_smart_local_directory_detection(tmp_path, qapp):
     det_w = detect_local_directory(tmp_path / "whale")
     assert det_w.kind == "whale" and det_w.role == WHALE and det_w.clip_count == 1
 
-    # StarCat directory
+    # Bundled TriPet v1 role packs
     det_s = detect_local_directory(BUNDLED_STARCAT)
-    assert det_s.kind == "tripet" and det_s.role == STARCAT and det_s.clip_count == 12
+    assert det_s.kind == "tripet" and det_s.role == STARCAT and det_s.clip_count == 24
+    det_bd = detect_local_directory(BUNDLED_DRAGON)
+    assert det_bd.kind == "tripet" and det_bd.role == DRAGON and det_bd.clip_count == 24
+    det_bw = detect_local_directory(BUNDLED_WHALE)
+    assert det_bw.kind == "tripet" and det_bw.role == WHALE and det_bw.clip_count == 24
 
     # Generic custom tripet.pack.v1 directory
     custom_dir = _make_tripet_dir(tmp_path / "my_custom", name="小狐狸", version="2.1.0")

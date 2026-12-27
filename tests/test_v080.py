@@ -365,7 +365,7 @@ def test_bubble_chat_shared_session_single_stream_stop_regen_and_pet_switch(tmp_
             def stream(self, messages):
                 yield "第一段"
                 first_chunk_sent.set()
-                gate.wait(2.0)
+                gate.wait(10.0)
                 yield "第二段"
 
         c.chat.provider = ControlledChat

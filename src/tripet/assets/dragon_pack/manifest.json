@@ -1,0 +1,281 @@
+{
+  "schema": "tripet.pack.v1",
+  "version": "2.0.0",
+  "name": "GPT",
+  "author": "CrossPet (lokicorvus & contributors) / ZipZipPipe",
+  "license": "CC BY-NC-SA 4.0",
+  "source": "https://github.com/lokicorvus/crosspet/tree/43eaeffad8463bcdb19f186603ac87cd35975e2a/characters/gpt",
+  "credits": "CrossPet (lokicorvus & contributors) / 「御姐白龙」设定：B站 ZipZipPipe。离线适配 CrossPet 网页动作时序为 TriPet 透明 WebP 动作包，按 CC BY-NC-SA 4.0 共享。",
+  "clips": [
+    {
+      "id": "idle",
+      "name": "日常待机",
+      "category": "待机与日常",
+      "file": "idle.webp",
+      "fps": 24
+    },
+    {
+      "id": "idle-2",
+      "name": "悠闲时光",
+      "category": "待机与日常",
+      "file": "idle-2.webp",
+      "fps": 24
+    },
+    {
+      "id": "idle-3",
+      "name": "放空一下",
+      "category": "待机与日常",
+      "file": "idle-3.webp",
+      "fps": 24
+    },
+    {
+      "id": "drink",
+      "name": "喝口水",
+      "category": "待机与日常",
+      "file": "drink.webp",
+      "fps": 24
+    },
+    {
+      "id": "stretch",
+      "name": "伸懒腰",
+      "category": "待机与日常",
+      "file": "stretch.webp",
+      "fps": 24
+    },
+    {
+      "id": "yawn",
+      "name": "打哈欠",
+      "category": "待机与日常",
+      "file": "yawn.webp",
+      "fps": 24
+    },
+    {
+      "id": "hum",
+      "name": "哼歌应援",
+      "category": "待机与日常",
+      "file": "hum.webp",
+      "fps": 24
+    },
+    {
+      "id": "sleep",
+      "name": "安睡",
+      "category": "待机与日常",
+      "file": "sleep.webp",
+      "fps": 24
+    },
+    {
+      "id": "thinking",
+      "name": "思考中",
+      "category": "任务",
+      "file": "thinking.webp",
+      "fps": 24
+    },
+    {
+      "id": "reading",
+      "name": "翻阅代码",
+      "category": "任务",
+      "file": "reading.webp",
+      "fps": 24
+    },
+    {
+      "id": "writing",
+      "name": "专注编写",
+      "category": "任务",
+      "file": "writing.webp",
+      "fps": 24
+    },
+    {
+      "id": "working",
+      "name": "执行任务",
+      "category": "任务",
+      "file": "working.webp",
+      "fps": 24,
+      "enter": "working-in.webp",
+      "leave": "working-out.webp"
+    },
+    {
+      "id": "searching",
+      "name": "检索资料",
+      "category": "任务",
+      "file": "searching.webp",
+      "fps": 24
+    },
+    {
+      "id": "delegating",
+      "name": "分身协作",
+      "category": "任务",
+      "file": "delegating.webp",
+      "fps": 24
+    },
+    {
+      "id": "compact",
+      "name": "整理上下文",
+      "category": "任务",
+      "file": "compact.webp",
+      "fps": 24
+    },
+    {
+      "id": "listening",
+      "name": "倾听指令",
+      "category": "任务",
+      "file": "listening.webp",
+      "fps": 24
+    },
+    {
+      "id": "asking",
+      "name": "等待确认",
+      "category": "任务",
+      "file": "asking.webp",
+      "fps": 24
+    },
+    {
+      "id": "happy",
+      "name": "任务完成",
+      "category": "任务",
+      "file": "happy.webp",
+      "fps": 24
+    },
+    {
+      "id": "warning",
+      "name": "额度告急",
+      "category": "任务",
+      "file": "warning.webp",
+      "fps": 24
+    },
+    {
+      "id": "oops",
+      "name": "遇到异常",
+      "category": "任务",
+      "file": "oops.webp",
+      "fps": 24
+    },
+    {
+      "id": "quota",
+      "name": "额度更新",
+      "category": "任务",
+      "file": "quota.webp",
+      "fps": 24
+    },
+    {
+      "id": "touch",
+      "name": "摸头开心",
+      "category": "互动",
+      "file": "touch.webp",
+      "fps": 24
+    },
+    {
+      "id": "drag",
+      "name": "拎起惊讶",
+      "category": "互动",
+      "file": "drag.webp",
+      "fps": 24,
+      "enter": "drag-in.webp"
+    },
+    {
+      "id": "landing",
+      "name": "落地晕乎",
+      "category": "互动",
+      "file": "landing.webp",
+      "fps": 24
+    }
+  ],
+  "actions": {
+    "idle": [
+      "idle"
+    ],
+    "started": [
+      "listening"
+    ],
+    "thinking": [
+      "thinking"
+    ],
+    "reading": [
+      "reading"
+    ],
+    "editing": [
+      "writing"
+    ],
+    "replying": [
+      "writing"
+    ],
+    "working": [
+      "working"
+    ],
+    "searching": [
+      "searching"
+    ],
+    "delegating": [
+      "delegating"
+    ],
+    "compacting": [
+      "compact"
+    ],
+    "waiting": [
+      "asking"
+    ],
+    "happy": [
+      "happy"
+    ],
+    "warning": [
+      "warning"
+    ],
+    "error": [
+      "oops"
+    ],
+    "quota": [
+      "quota"
+    ],
+    "touch": [
+      "touch"
+    ],
+    "drag": [
+      "drag"
+    ],
+    "landing": [
+      "landing"
+    ],
+    "sleep": [
+      "sleep"
+    ],
+    "music": [
+      "hum"
+    ],
+    "random": [
+      "idle-2",
+      "idle-3",
+      "drink",
+      "stretch",
+      "yawn",
+      "hum"
+    ]
+  },
+  "checksums": {
+    "asking.webp": "f681fccc9947c6861087fec224689d03e7c724425e74eb0e3e87accc6600aafa",
+    "compact.webp": "8f183c648cb37fabce4babe2a59332aff63d3968d238e446d364626f0ca19a08",
+    "delegating.webp": "53f126b1109e77057cb321161685325789569bda005459b4d0a1154d5a9ef796",
+    "drag-in.webp": "40efd37d596ea484570e9dcfe9bef2b6503f9853127c986cd39bdeb24ee9318a",
+    "drag.webp": "13171af12e071787005338c870c6aee487c06bf5c7b64f5de579f92a2fff09d2",
+    "drink.webp": "5470be7b674cf22f15acb9876d6c33ff4d56cb55de43659f2feda762475b2e27",
+    "happy.webp": "9148fa4d1536c8736aec4ab8a44faac919e69918c613d02aaad69db8ea165b1d",
+    "hum.webp": "2340137bd6d06c61e85148f9a9765e2ecc382555ffe355d31cbc88e27ce07c35",
+    "idle-2.webp": "01dea0e967fbffe294c71ce17c55e6ddacf3d2abfa19c2c9b5fe221bb1b47528",
+    "idle-3.webp": "f67f8c9ee72588f5190c20953a010a5132dfff142c7af1e28030846d8a6fdaa5",
+    "idle.webp": "a010a743c78a1c690ad55b7ef20ddc2e134be8546617176cf403274abe1e5d44",
+    "landing.webp": "cdec9ae707354e082dab2c8d5f39abc6675f59ec6569e5e5cffe2cfe5d7696a0",
+    "listening.webp": "56edb23147d7444b75ea046bbbc09d7522f9152ecac6a130081205e9692bbbaa",
+    "oops.webp": "3952d6a19be03b96474b89225fd37f4cb9f608535a0bfd9844fc8f22474a6310",
+    "quota.webp": "32e090e4cabd95624580bb532be473dce83df00cf4485cd5c3cfd9a5b231b7e7",
+    "reading.webp": "2f16fd9abf93556ba0e8b1db1362ea1425186778df3e0c394f1a4707b0603fc1",
+    "searching.webp": "57e5e78d6f591bee51de3415984eccfc1d3c4dc661b273937e4bad80762b5a89",
+    "sleep.webp": "1611ba5e432b03cf1ec3414af4567995448c8410456ef6216cd817056d49037a",
+    "stretch.webp": "b1524a16fb573fc887b8b5b5f2741f01db1daee7cc7e511df6cb0bc3310255d7",
+    "thinking.webp": "67ac48e9360bdad7b43af8f80028d69c9b366059a3754bcd260ed4e5d5ba7cbf",
+    "touch.webp": "d169106b666043a772d00d95d40330a86cb33716db5711c9699acfcd7419f139",
+    "warning.webp": "92ec12fac8f36438fade22691c757530c88e2f1b1ea7ddab6b29f17ed98ac52b",
+    "working-in.webp": "1798c56d84e0e376fe5bf6ba2d1734dcaed90affbbe24bb9fd96685c6664d311",
+    "working-out.webp": "652e6281875964aa79bb336806b2ad90a40b2ae985eca22617116b2574aa3814",
+    "working.webp": "9d75ff494e6183c76337eeefa32add872cbfbd338a39da00c2f4377ee26d050e",
+    "writing.webp": "1a293712cbe7f354f14d10e2eef61133aecc6d3c5d6862b85d821bd44f9d777d",
+    "yawn.webp": "ce4f9688657408ef297404130ae8d9155519913798b0fcbb8ebad4b45cf004c4"
+  }
+}

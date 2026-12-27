@@ -173,7 +173,8 @@ def test_gallery_and_desktop(win, qtbot, monkeypatch):
     page = win.panel.scroll.widget()
     groups = page.findChild(QComboBox)
     groups.setCurrentText("任务")
-    b = next(b for b in page.findChildren(QPushButton) if "敲猫猫" in b.text())
+    work_title = win.sprite.player.pack.clips["working"].title
+    b = next(b for b in page.findChildren(QPushButton) if work_title in b.text())
     assert b.isVisible()
     b.click()
     qtbot.waitUntil(lambda: win.sprite.player.key == "working")
