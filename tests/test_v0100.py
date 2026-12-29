@@ -33,6 +33,15 @@ def row(tag, **extra):
     }
 
 
+def test_rc_channel_and_upgrade_order():
+    rc = row("v1.0.0-rc.1", prerelease=True)
+    assert releases.version(rc["tag_name"]) == releases.version("1.0.0rc1")
+    assert releases.latest([rc], REPO, current="0.10.0b2") is None
+    assert releases.latest([rc], REPO, current="0.10.0b2", beta=True).tag == rc["tag_name"]
+    assert releases.latest([rc], REPO, current="1.0.0rc1", beta=True) is None
+    assert releases.latest([rc, row("v1.0.0")], REPO, current="1.0.0rc1").tag == "v1.0.0"
+
+
 def test_versions_and_channel():
     data = [row("v0.11.0-beta.2", prerelease=True), row("v42.0.0", draft=True),
             row("v0.10.0"), row("v0.9.9"), row("v0.10.0-rc.2"), row("bad")]

@@ -1,3 +1,3 @@
 """TriPet package metadata and single-source version."""
 
-__version__ = "0.10.0b2"
+__version__ = "1.0.0rc1"

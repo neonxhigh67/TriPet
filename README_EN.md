@@ -8,7 +8,7 @@ Monitor Codex and Antigravity quota windows, DeepSeek balances and task activity
 
 ## Quick start
 
-The current development build is **v0.10.0 Beta 2**. The last stable tag is v0.9.5. This Beta is unsigned and for local testing. [Verify its SHA-256](docs/release-checks.md) before use.
+The current development build is **v1.0.0 RC1**. The last stable tag is v0.9.5. This release candidate is unsigned. [Verify its SHA-256](docs/release-checks.md) before use.
 
 1. Back up your profile in 设置 → 系统与诊断 and quit the old app from the tray.
 2. Run TriPet-Setup.exe or extract the entire TriPet-Windows-x64.zip archive and launch TriPet\TriPet.exe.

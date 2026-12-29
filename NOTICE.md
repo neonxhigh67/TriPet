@@ -1,4 +1,4 @@
-# TriPet v0.10.0 Beta · 发行说明与许可
+# TriPet v1.0.0 RC1 · 发行说明与许可
 
 TriPet 是独立的第三方桌面工具，与 OpenAI、Google、DeepSeek 无隶属或赞助关系。产品名称仅用于在本机标识对应兼容服务，相关商标与图形权利归各自权利人所有。
 交互功能参考 [Wunsch2048/codex-bailong-desktop-pet](https://github.com/Wunsch2048/codex-bailong-desktop-pet)，TriPet 独立编写，不包含该项目的代码、角色或动画包。
@@ -20,4 +20,4 @@ Windows 便携版使用 PyInstaller 的目录模式及未修改的动态 Qt 库�
 - Python、PyInstaller、pywin32、HTTPX 等第三方许可随便携包附在 third_party 目录。PyInstaller 的 bootloader 适用其许可附带的例外。
 - 用户单独安装的 Codex 和 Antigravity CLI 未随包分发。
 
-素材归属与许可详见 [ASSETS.md](ASSETS.md)。本版 Beta 尚未进行 Windows 代码签名。正式公开发布前请继续核对第三方库清单、对应源码提供方式、二进制签名策略与干净 Windows 10/11 虚拟机验收结果。
+素材归属与许可详见 [ASSETS.md](ASSETS.md)。本候选版尚未进行 Windows 代码签名。正式公开发布前请继续核对第三方库清单、对应源码提供方式、二进制签名策略与干净 Windows 10/11 虚拟机验收结果。

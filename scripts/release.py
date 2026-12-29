@@ -18,7 +18,7 @@ from tripet import __version__
 STEM = "TriPet-v" + __version__
 DIST = ROOT / "dist"
 PAYLOAD = DIST / STEM / "TriPet"
-OUTPUT = DIST / ("Beta-v" + __version__)
+OUTPUT = DIST / ("Release-v" + __version__)
 
 
 def digest(path):

@@ -72,7 +72,7 @@ def _codex_token_line(iso_ts: str, total_in: int, cached: int, writes: int, out:
 
 
 def test_version_and_schema_v6_migration(tmp_path):
-    assert __version__ == "0.10.0b2"
+    assert __version__ == "1.0.0rc1"
     db_path = tmp_path / "tripet.sqlite3"
     with sqlite3.connect(db_path) as db:
         db.executescript("""

@@ -1,4 +1,4 @@
-name: Windows Beta
+name: Windows release checks
 on:
   push:
     branches: ['**']
@@ -47,6 +47,56 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: TriPet-Windows-review
-          path: dist/Beta-v*/*
+          path: dist/Release-v*/*
           if-no-files-found: error
+          retention-days: 7
+      - name: Share one verified portable build across both RC1 jobs
+        if: github.event_name == 'push' && github.ref == 'refs/heads/ci/rc1-windows-soak'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rc1-portable
+          path: |
+            dist/TriPet-v*-Windows-x64.zip
+            dist/TriPet-v*-Windows-x64.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 2
+
+  soak:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/ci/rc1-windows-soak'
+    needs: verify
+    name: RC1 / ${{ matrix.mode }} / 2h
+    runs-on: windows-2022
+    timeout-minutes: 155
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [single, triple]
+    env:
+      PYTHONUTF8: '1'
+      UV_PYTHON: '3.12'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: rc1-portable
+          path: dist
+      - name: Install locked monitor dependencies
+        run: uv sync --locked
+      - name: Check isolated startup and playback for 30 seconds
+        run: .venv/Scripts/python -u scripts/cloud_soak.py ${{ matrix.mode }} --seconds 30
+      - name: Measure packaged desktop animation without live accounts
+        run: .venv/Scripts/python -u scripts/cloud_soak.py ${{ matrix.mode }} --seconds 7200
+      - name: Retain only aggregate measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rc1-${{ matrix.mode }}-metrics
+          path: dist/cloud-${{ matrix.mode }}-*.json
+          if-no-files-found: warn
           retention-days: 7

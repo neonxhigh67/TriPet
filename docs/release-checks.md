@@ -1,4 +1,4 @@
-# TriPet v0.10.0 Beta 2 · 安装前核验
+# TriPet v1.0.0 RC1 · 安装前核验
 
 这是本地测试构建，**没有 Windows 代码签名**。遇到未知发布者或 [Microsoft Defender SmartScreen](https://learn.microsoft.com/windows/security/operating-system-security/virus-and-threat-protection/microsoft-defender-smartscreen/) 警告时，先停止运行并核对来源。不要关闭安全防护。拿不到可信的摘要或两者不一致时不要运行。
 
@@ -21,4 +21,4 @@ Get-Content -LiteralPath .\TriPet-StarCat.sha256
 
 ## English
 
-Unsigned local Beta. Keep Windows protection enabled. Verify the SHA-256 hashes above against trusted, independently obtained values. Stop if the source is uncertain or hashes differ. Back up your profile and exit the tray app before installing. Use a separate install folder, or extract the entire portable archive. Both editions share the current user profile. Check for updates manually in Settings → System & Diagnostics → Startup & Updates. Only enter a trusted public GitHub repository. The previous build and database snapshots are kept for manual recovery. See Recovery.txt before reverting. Uninstall keeps data by default.
+Unsigned release candidate. Keep Windows protection enabled. Verify the SHA-256 hashes above against trusted, independently obtained values. Stop if the source is uncertain or hashes differ. Back up your profile and exit the tray app before installing. Use a separate install folder, or extract the entire portable archive. Both editions share the current user profile. Check for updates manually in Settings → System & Diagnostics → Startup & Updates. Only enter a trusted public GitHub repository. The previous build and database snapshots are kept for manual recovery. See Recovery.txt before reverting. Uninstall keeps data by default.

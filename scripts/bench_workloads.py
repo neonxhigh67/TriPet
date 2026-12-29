@@ -39,7 +39,9 @@ def main():
     parser.add_argument("--warmup", type=int, default=20)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--source", type=Path, default=Path(__file__).resolve().parents[1] / "src")
-    parser.add_argument("--starcat-pack", type=Path)
+    packs = parser.add_mutually_exclusive_group()
+    packs.add_argument("--starcat-pack", type=Path)
+    packs.add_argument("--bundled-packs", action="store_true", help="Verify the shipped v2.0.0 animations")
     parser.add_argument("--dpi", choices=["100", "150", "switch"], help="Use two offscreen Qt screens")
     parser.add_argument("--switch-seconds", type=int, default=5)
     parser.add_argument("--timing", action="store_true", help="Measure paint intervals on the Qt thread")
@@ -100,9 +102,12 @@ def main():
         store.set("local_packs", True)
         for key in ("sound", "auto_pet", "fullscreen", "music_link", "talk", "roam"):
             store.set(key, False)
-        pack = args.starcat_pack or Path(os.environ["LOCALAPPDATA"]) / "TriPet/packs/starcat"
-        store.set("pack/Gemini", str(pack.resolve()))
-        c = Controller(store)
+        if args.bundled_packs:
+            store.set_many({f"pack/{k}": ":bundled:" for k in ("GPT", "Gemini", "DeepSeek")})
+        else:
+            pack = args.starcat_pack or Path(os.environ["LOCALAPPDATA"]) / "TriPet/packs/starcat"
+            store.set("pack/Gemini", str(pack.resolve()))
+        c = Controller(store, migrate_keys=False)
         # Leave the scheduler stopped. Directly replay only the activity signal.
         c.submit = lambda *_: None
         c.relations.config["enabled"] = False
@@ -129,6 +134,8 @@ def main():
                 for sprite in sprites.values():
                     sprite.state.last -= 301
             clips = {k: len(s.player.pack.clips) if s.player else 0 for k, s in sprites.items()}
+            if args.bundled_packs:
+                expected = dict.fromkeys(expected, 24)
             if clips != expected:
                 raise RuntimeError(f"Unexpected HD clips: {clips}, expected {expected}")
             switches = []
@@ -192,6 +199,13 @@ def main():
                     for s in sprites.values()
                 ):
                     raise RuntimeError("Animation missing or stalled")
+                if args.bundled_packs:
+                    for role, sprite in sprites.items():
+                        pack = sprite.player.pack
+                        if (pack.name, pack.origin, pack.version, len(pack.clips)) != (
+                            role, "bundled", "2.0.0", 24
+                        ):
+                            raise RuntimeError(f"Unexpected animation source for {role}")
                 rows.append(
                     {
                         "elapsed": elapsed,
@@ -202,6 +216,7 @@ def main():
                         "ui_cycles": _ui_cycles(),
                         "rss": mem.rss / 2**20,
                         "private": mem.private / 2**20,
+                        "handles": proc.num_handles() if sys.platform == "win32" else None,
                         "peak": mem.peak_wset / 2**20,
                         "cache": sum(s.cache_bytes() for s in sprites.values()) / 2**20,
                         "temp": sum(
@@ -233,6 +248,7 @@ def main():
     duration = b["elapsed"] - a["elapsed"]
     summary = {
         "mode": args.mode,
+        "bundled_packs": args.bundled_packs,
         "workload": args.workload,
         "rested": args.rested,
         "clips": clips,
