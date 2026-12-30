@@ -203,8 +203,7 @@ class Controller(QObject):
         self.watcher.dirty.connect(self.on_fs_dirty)
         # On resume let windows paint before rebuilding the watched directory
         # tree. Immediate local scans and quota refreshes remain independent.
-        self._restart_watch = QTimer(self, singleShot=True, interval=350)
-        self._restart_watch.timeout.connect(self.watcher.start)
+        self._restart_watch = self.watcher.resume_timer
         self._rescan = set()
         self.memory = MemoryStore(store)
         self.journal = CompanionJournal(store)

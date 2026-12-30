@@ -13,8 +13,28 @@ from pathlib import Path
 from statistics import mean
 from zipfile import ZipFile
 
-from audit_release import audit_zip
-from report import __version__, load_run, metrics, root, verify_archive
+if __package__:
+    from .audit_release import audit_zip
+    from .report import __version__, load_run, metrics, root, verify_archive
+else:
+    from audit_release import audit_zip
+    from report import __version__, load_run, metrics, root, verify_archive
+
+
+def resource_checks(cpu, rss, peak):
+    return {"cpu_le_0_15": cpu <= .15, "rss_le_100": rss <= 100, "sample_peak_le_150": peak <= 150}
+
+
+def enforce(summary, mode):
+    if (summary["version"] != __version__ or summary["mode"] != mode
+            or summary["target_s"] != 7200 or not summary["measured_s"] >= 7200
+            or summary["issues"] or summary["errors"] or summary["pauses"]):
+        raise ValueError("Missing or invalid two-hour measurement")
+    # Use the full-precision decision as well as the published values near a rounding boundary.
+    checks = resource_checks(summary["cpu_pct"], summary["rss_mib"], summary["sample_peak_mib"])
+    failures = [k for k, ok in checks.items() if not ok or summary["resource_checks"].get(k) is not True]
+    if failures:
+        raise ValueError("Resource gate failed: " + ", ".join(failures))
 
 
 def measure(mode, seconds, binary):
@@ -73,6 +93,13 @@ def summarize(mode, seconds, m, d):
         issues.append("unexpected account, activity or pet count")
     if any(s["children"] for s in info["samples"]):
         issues.append("unexpected child process in offline profile")
+    if mode == "single":
+        gaps = d[-1]["paint_gaps"].get("primary", {})
+        frames = [r.get("autonomous_frames") for r in timed]
+        if (not gaps.get("intervals") or not gaps.get("mode_seconds")
+                or any(n is None or n <= 0 for n in frames)
+                or any(b <= a for a, b in pairwise(frames))):
+            issues.append("missing autonomous frame progression")
     if not steady:
         raise ValueError("No steady-state samples")
     series = []
@@ -88,11 +115,10 @@ def summarize(mode, seconds, m, d):
         "sample_peak_mib": info["sampled"], "system_peak_mib": info["peak"],
         "errors": d[-1]["error_events"], "pauses": d[-1]["pause_events"],
         "longest_beat_gap_s": round(longest, 3),
+        "mode_seconds": d[-1]["paint_gaps"].get("primary", {}).get("mode_seconds", {}),
         "paint_gaps": {role: {k: g[k] for k in ("intervals", "p95_ms", "max_ms", "over_499_ms")}
                        for role, g in d[-1]["paint_gaps"].items()},
-        "resource_checks": {"cpu_le_0_15": info["cpu"] <= 0.15,
-                            "rss_le_100": info["memory"] <= 100,
-                            "sample_peak_le_150": info["sampled"] <= 150,
+        "resource_checks": {**resource_checks(info["cpu"], info["memory"], info["sampled"]),
                             "system_peak_le_150": info["peak"] <= 150},
         "issues": issues, "minutes": series,
     }
@@ -102,7 +128,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("single", "triple"))
     parser.add_argument("--seconds", type=int, default=7200)
+    parser.add_argument("--check-resources", action="store_true")
     args = parser.parse_args()
+    if args.check_resources:
+        path = root / "dist" / f"cloud-{args.mode}-7200.json"
+        enforce(json.loads(path.read_text(encoding="utf8")), args.mode)
+        print("PASS two-hour CPU, working set and sampled peak")
+        return
     if not 30 <= args.seconds <= 7200:
         parser.error("Use 30 to 7200 seconds")
     stem = f"TriPet-v{__version__}"

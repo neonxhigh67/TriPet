@@ -50,11 +50,11 @@ jobs:
           path: dist/Release-v*/*
           if-no-files-found: error
           retention-days: 7
-      - name: Share one verified portable build across both RC1 jobs
-        if: github.event_name == 'push' && github.ref == 'refs/heads/ci/rc1-windows-soak'
+      - name: Share one verified portable build across both RC2 jobs
+        if: github.event_name == 'push' && github.ref == 'refs/heads/ci/rc2-windows-soak'
         uses: actions/upload-artifact@v4
         with:
-          name: rc1-portable
+          name: rc2-portable
           path: |
             dist/TriPet-v*-Windows-x64.zip
             dist/TriPet-v*-Windows-x64.sha256
@@ -63,9 +63,9 @@ jobs:
           retention-days: 2
 
   soak:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/ci/rc1-windows-soak'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/ci/rc2-windows-soak'
     needs: verify
-    name: RC1 / ${{ matrix.mode }} / 2h
+    name: RC2 / ${{ matrix.mode }} / 2h
     runs-on: windows-2022
     timeout-minutes: 155
     strategy:
@@ -84,7 +84,7 @@ jobs:
           enable-cache: false
       - uses: actions/download-artifact@v4
         with:
-          name: rc1-portable
+          name: rc2-portable
           path: dist
       - name: Install locked monitor dependencies
         run: uv sync --locked
@@ -92,11 +92,13 @@ jobs:
         run: .venv/Scripts/python -u scripts/cloud_soak.py ${{ matrix.mode }} --seconds 30
       - name: Measure packaged desktop animation without live accounts
         run: .venv/Scripts/python -u scripts/cloud_soak.py ${{ matrix.mode }} --seconds 7200
+      - name: Enforce two-hour CPU and memory limits
+        run: .venv/Scripts/python scripts/cloud_soak.py ${{ matrix.mode }} --check-resources
       - name: Retain only aggregate measurements
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: rc1-${{ matrix.mode }}-metrics
+          name: rc2-${{ matrix.mode }}-metrics
           path: dist/cloud-${{ matrix.mode }}-*.json
           if-no-files-found: warn
           retention-days: 7

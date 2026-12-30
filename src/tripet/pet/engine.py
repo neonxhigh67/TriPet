@@ -2,7 +2,7 @@ import time
 from math import ceil, sin
 
 from PySide6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, QTimer, Signal, Slot
-from PySide6.QtGui import QColor, QFont, QPainter
+from PySide6.QtGui import QColor, QFont, QImage, QPainter
 from PySide6.QtWidgets import QWidget
 
 from .character import BUILTINS, STARCAT, cat_poses
@@ -46,6 +46,8 @@ class Sprite(QWidget):
         self._resize.timeout.connect(self._apply_size)
         self._logical_size = self.size()
         self._paint_key = self._paint_area = None
+        self._blit_loop = None
+        self._blits = {}
 
     def target(self):
         ratio = self.devicePixelRatioF()
@@ -66,6 +68,8 @@ class Sprite(QWidget):
         self._own_band = False
         self.setAttribute(Qt.WA_OpaquePaintEvent, False)
         self._paint_key = self._paint_area = None
+        self._blit_loop = None
+        self._blits.clear()
 
     def event(self, e):
         if e.type() in _RESIZE_EVENTS and self.player is not None:
@@ -122,7 +126,8 @@ class Sprite(QWidget):
 
     def cache_bytes(self):
         """Retained loop frames only, excluding decoder and Qt window backing stores."""
-        total = self.player.warm_bytes if self.player else 0
+        total = sum(f.sizeInBytes() for f in self._blits.values())
+        total += self.player.warm_bytes if self.player else 0
         for cache in (self.cache, self.player.transition if self.player else None):
             if cache is not None:
                 if cache.packed:
@@ -207,6 +212,9 @@ class Sprite(QWidget):
         # The primary widget spans the wide quota card. Invalidating both
         # transparent side margins on every square animation frame is wasteful.
         f = self.player.frame
+        if self._blit_loop is not None and self._blit_loop is not getattr(self.player.cache, "loop", None):
+            self._blit_loop = None
+            self._blits.clear()
         # Size/DPR events invalidate the target, so steady frames need only
         # check the decoded dimensions (clips can change aspect mid-animation).
         key = f.width(), f.height()
@@ -218,6 +226,8 @@ class Sprite(QWidget):
             fw, fh = key
             scale = min(w / fw, (h - 8) / fh)
             self._pixel_target = self._pixel_rect(w, h, fw, fh, ratio, scale)
+            self._ratio = ratio
+            self._device_point = self._pixel_target.topLeft() * ratio if self._pixel_target else None
             self._paint_area = QRectF(
                 (w - fw * scale) / 2, h - fh * scale, fw * scale, fh * scale
             ).toAlignedRect().adjusted(-2, -2, 2, 2)
@@ -312,6 +322,26 @@ class Sprite(QWidget):
                     return True
         return False
 
+    def _blit_image(self, frame):
+        # Keep the original straight-alpha image for hit testing, previews and
+        # transitions. Only the 1:1 backing-store copy is premultiplied.
+        cache = self.player.cache
+        loop = getattr(cache, "loop", None)
+        if (not loop or self.player.transition or self.idle_throttle
+                or self.player.pack.origin != "bundled" or self.player.mode not in ("working", "thinking")):
+            return frame
+        if loop is not self._blit_loop:
+            self._blits.clear()
+            if (frame.sizeInBytes() * cache.count > 3 * 1024**2
+                    or frame.format() == QImage.Format_ARGB32_Premultiplied):
+                return frame
+            self._blit_loop = loop
+        image = self._blits.get(cache.index)
+        if image is None:
+            image = frame.convertToFormat(QImage.Format_ARGB32_Premultiplied)
+            self._blits[cache.index] = image
+        return image
+
     def paintEvent(self, event):
         if not self.cache:
             return
@@ -321,7 +351,8 @@ class Sprite(QWidget):
             f = self.player.frame
             blend = self.player.blend_alpha() if self.player.prev_frame is not None else 1.0
             fw, fh = f.width(), f.height()
-            if self._paint_key == (fw, fh):
+            positioned = self._paint_key == (fw, fh)
+            if positioned:
                 target_rect = self._pixel_target
             else:
                 width, height = self.width(), self.height()
@@ -336,10 +367,13 @@ class Sprite(QWidget):
                 # The decoder already produces backing-store pixels. Cancel the
                 # widget's DPR without detaching the shared frame or resampling it.
                 # Keep fractional offsets until Qt applies the parent translation.
-                ratio = self.devicePixelRatioF()
+                cached_target = positioned and self._own_band
+                ratio = self._ratio if cached_target else self.devicePixelRatioF()
+                if cached_target:
+                    f = self._blit_image(f)
                 if ratio != 1 and f.devicePixelRatio() == 1:
                     p.scale(1 / ratio, 1 / ratio)
-                    p.drawImage(target_rect.topLeft() * ratio, f)
+                    p.drawImage(self._device_point if cached_target else target_rect.topLeft() * ratio, f)
                 else:
                     p.drawImage(target_rect, f)
                 p.end()

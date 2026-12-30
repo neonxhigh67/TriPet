@@ -7,7 +7,8 @@ from contextlib import suppress
 from datetime import date, timedelta
 from pathlib import Path
 
-from PySide6.QtCore import QFileSystemWatcher, QObject, QTimer, Signal
+from PySide6.QtCore import QFileSystemWatcher, QObject, QTimer, Signal, Slot
+from shiboken6 import isValid
 
 
 class LogWatcher(QObject):
@@ -28,6 +29,10 @@ class LogWatcher(QObject):
         self._files = {"tasks": frozenset(), "external": frozenset()}
         self._pending: set[str] = set()
         self._active = False
+        # A delayed resume must not outlive the native watcher, including when
+        # the controller is collected while Qt still has queued events.
+        self.resume_timer = QTimer(self._watcher, singleShot=True, interval=350)
+        self.resume_timer.timeout.connect(self.start)
 
         self._debounce = QTimer(self)
         self._debounce.setSingleShot(True)
@@ -38,14 +43,17 @@ class LogWatcher(QObject):
         self._resync.setInterval(60000)
         self._resync.timeout.connect(self.refresh_paths)
 
+    @Slot()
     def start(self):
-        if self._active:
+        if self._active or not isValid(self._watcher):
             return
         self._active = True
         self.refresh_paths()
-        self._resync.start()
+        if isValid(self._resync):
+            self._resync.start()
 
     def stop(self):
+        self.resume_timer.stop()
         self._active = False
         self._resync.stop()
         self._debounce.stop()
@@ -121,6 +129,8 @@ class LogWatcher(QObject):
         if not self._active:
             return
         desired = self._candidate_paths()
+        if not self._active or not isValid(self._watcher):
+            return
         # Qt silently drops watches on files replaced by a rename.
         self._watched = set(self._watcher.directories()) | set(self._watcher.files())
         stale = self._watched - desired

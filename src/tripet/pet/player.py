@@ -340,6 +340,7 @@ class Player:
                 and self.mode != "manual"
                 and same_size
                 and self.key == "idle"
+                and not self.secondary
                 and key != "idle"
                 and isinstance(self.cache, FrameCache)
                 and self.cache.loop
@@ -403,6 +404,9 @@ class Player:
                 cache_loop=recurring or work,
                 idle_fps=idle_fps,
                 secondary_idle=slow,
+                hot_companion=(
+                    slow and key in ("idle", "sleep") and not rotating and self.pack.origin == "bundled"
+                ),
                 rotation_cache=storage if rotating or self.secondary or ambient else None,
                 large_loop_cache=storage,
             )

@@ -14,6 +14,7 @@ from .webp_stream import WebPStream
 
 LOOP_BUDGET = 14 * 1024 * 1024
 UNCOMPRESSED_LOOP_BUDGET = 8 * 1024 * 1024
+COMPANION_LOOP_BUDGET = 8 * 1024 * 1024
 ROTATION_FILE_LIMIT = 192 * 1024 * 1024
 AMBIENT_LIMIT = 64 * 1024 * 1024
 # Offset, length, frame delay, checksum, dimensions, source mtime and file length.
@@ -257,6 +258,7 @@ class FrameCache:
         cache_loop=True,
         idle_fps=False,
         secondary_idle=False,
+        hot_companion=False,
         rotation_cache=None,
         large_loop_cache=None,
     ):
@@ -305,6 +307,10 @@ class FrameCache:
         if rotation_cache is None and frame_bytes > UNCOMPRESSED_LOOP_BUDGET and not work_loop:
             rotation_cache = large_loop_cache
         self.rotation_cache = rotation_cache
+        # Retain only a small, recurring built-in companion loop. Populate from
+        # the second pass so startup, one-off clips and large imports stay cold.
+        self._hot_companion = hot_companion and cache_loop and self.count > 1
+        self._promote = bool(self._hot_companion and rotation_cache and frame_bytes <= COMPANION_LOOP_BUDGET)
         self._streamed = self.stream is not None
         if rotation_cache is None and cache_loop and display_size and self.count > 1:
             # Even a small display can have a very long imported clip. Never
@@ -335,6 +341,7 @@ class FrameCache:
         self.close()
         self.size = size
         self.rotation_cache = storage
+        self._promote = self._hot_companion and self.count * size.width() * size.height() * 4 <= COMPANION_LOOP_BUDGET
         self.rotation_key = (*self.rotation_key[:3], size.toTuple(), self.stride)
         if storage.ready(self.rotation_key, self.count):
             self.index = index
@@ -366,6 +373,7 @@ class FrameCache:
         self.reader = None
 
     def close(self):
+        self._promote = False
         self._drop_decoders()
         if self.packed:
             self.packed.clear()
@@ -395,11 +403,23 @@ class FrameCache:
             cached = self.rotation_cache.read(self.rotation_key, index, self.count)
             if cached is not None:
                 self.frame, self.delay = cached
+                if self._promote:
+                    if index == 0:
+                        self.loop = []
+                    if self.loop is not None and index == len(self.loop):
+                        self.loop.append(cached)
+                        if len(self.loop) == self.count:
+                            self.rotation_cache = None
+                            self._promote = False
+                    else:
+                        self.loop = None
                 if self.stream is not None or self.reader is not None:
                     self._drop_decoders()
                 self.index = index + 1
                 self.due = time.perf_counter() + self.delay
                 return
+            if self._promote:
+                self.loop = None
             if self.reader is None and self.stream is None:
                 # Recover from a closed or damaged cache without using a stale canvas.
                 if self._streamed:

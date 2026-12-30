@@ -1,4 +1,4 @@
-# TriPet v1.0.0 RC1 · 发行说明与许可
+# TriPet v1.0.0 RC2 · 发行说明与许可
 
 TriPet 是独立的第三方桌面工具，与 OpenAI、Google、DeepSeek 无隶属或赞助关系。产品名称仅用于在本机标识对应兼容服务，相关商标与图形权利归各自权利人所有。
 交互功能参考 [Wunsch2048/codex-bailong-desktop-pet](https://github.com/Wunsch2048/codex-bailong-desktop-pet)，TriPet 独立编写，不包含该项目的代码、角色或动画包。

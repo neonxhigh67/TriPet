@@ -199,7 +199,7 @@ class StallProbe:
 class PaintGaps(QObject):
     """Bounded paint-interval histogram for isolated animation checks only."""
 
-    def __init__(self, sprite, start, context):
+    def __init__(self, sprite, start, context, *, autonomous=False):
         super().__init__(sprite)
         self.start = start
         self.context = context
@@ -210,11 +210,41 @@ class PaintGaps(QObject):
         self.longest = 0
         self.bad_scale = self.bad_work = 0
         self.check_scale = self.check_work = False
+        self.autonomous = autonomous
+        self.pending = False
+        self.frame_id = None
+        self.mode_seconds = {}
+        self.mode_since = time.perf_counter() if autonomous else None
+        self.mode = self._mode(sprite) if autonomous else None
+        if autonomous:
+            sprite.frame_changed.connect(self.frame_ready)
         sprite.installEventFilter(self)
+
+    @staticmethod
+    def _mode(sprite):
+        mode = sprite.player.mode if sprite.player else None
+        return mode if mode in ("idle", "sleep") else "other"
+
+    def frame_ready(self):
+        self.pending = True
 
     def eventFilter(self, obj, event):
         if event.type() == QEvent.Type.Paint:
+            if self.autonomous:
+                if not self.pending or not obj.player:
+                    return False
+                self.pending = False
+                cache = obj.player.transition or obj.player.cache
+                token = (id(cache), cache.index)
+                if self.frame_id == token:
+                    return False
+                self.frame_id = token
             now = time.perf_counter()
+            if self.autonomous:
+                mode = self._mode(obj)
+                if mode != self.mode:
+                    self.mode_seconds[self.mode] = self.mode_seconds.get(self.mode, 0) + now - self.mode_since
+                    self.mode, self.mode_since = mode, now
             if self.check_scale and obj.devicePixelRatioF() != 1.5:
                 self.bad_scale += 1
             if self.check_work and (not obj.player or obj.player.mode != "working"):
@@ -239,6 +269,10 @@ class PaintGaps(QObject):
         result = {"intervals": count, "max_ms": self.longest, "over_499_ms": self.bins[-1]}
         result["slow"] = self.slow
         result["omitted"] = self.dropped
+        if self.autonomous:
+            times = self.mode_seconds.copy()
+            times[self.mode] = times.get(self.mode, 0) + time.perf_counter() - self.mode_since
+            result["mode_seconds"] = {k: round(v, 3) for k, v in times.items()}
         if self.check_scale:
             result.update(bad_scale=self.bad_scale, bad_work=self.bad_work)
         total = 0
@@ -469,7 +503,9 @@ def soak(win, duration, run_id, *, power=None):
                 sprite.tick()
                 work_start = time.monotonic()
             phase_ms["finalize"] = round((time.perf_counter() - t0) * 1000, 1)
-            if multipet_mode != "single":
+            if multipet_mode == "single":
+                paint_gaps["primary"] = PaintGaps(win.sprite, paint_start, context, autonomous=True)
+            else:
                 checkpoint(f"multipet-{multipet_mode}")
                 pulse.start(100)
                 threading.Thread(target=stall.watch, daemon=True, name="soak-stalls").start()
@@ -547,7 +583,9 @@ def soak(win, duration, run_id, *, power=None):
             # Model an awake, idle desktop instead of automatically dozing after five minutes.
             win.sprite.state.last = now
             rotation = probe.metrics(awake_s - (probe.started - start))
-        win.grab()
+        # A synthetic grab can make a stalled single sprite look as if it repainted.
+        if multipet_mode != "single":
+            win.grab()
         for comp in win.multipet.companions.values():
             if comp.isVisible():
                 comp.grab()
@@ -586,6 +624,9 @@ def soak(win, duration, run_id, *, power=None):
                 "peak_mib": peak,
                 "active": [k for k, sources in c.sources.items() if sources],
                 "paint": win.sprite.paint_count,
+                "autonomous_frames": (
+                    sum(paint_gaps["primary"].bins) if multipet_mode == "single" and paint_gaps else None
+                ),
                 "capsule_draws": win.capsule.draw_count,
                 "cache_kib": win.sprite.cache_bytes() // 1024,
                 "pet_count": mp["pet_count"],

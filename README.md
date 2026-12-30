@@ -8,7 +8,7 @@
 
 ## 快速使用
 
-当前开发版为 **v1.0.0 RC1**，上个稳定版为 **v0.9.5**（见 [更新记录](CHANGELOG.md)）。候选包尚未签名，安装前请[核对 SHA-256](docs/release-checks.md)。
+当前开发版为 **v1.0.0 RC2**，上个稳定版为 **v0.9.5**（见 [更新记录](CHANGELOG.md)）。候选包尚未签名，安装前请[核对 SHA-256](docs/release-checks.md)。
 
 1. 已有桌宠时，先在「设置 → 系统与诊断」创建备份，再从托盘退出。
 2. 运行 TriPet-Setup.exe，选择目录与快捷方式。也可完整解压 TriPet-Windows-x64.zip 并运行 TriPet\TriPet.exe。
